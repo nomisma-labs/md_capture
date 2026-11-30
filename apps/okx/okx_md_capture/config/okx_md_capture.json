@@ -6,7 +6,7 @@
         }
     },
     "app_control": {
-        "exit_after_sec": null,
+        "exit_after_sec": 3600,
         "health_check_period_msec": 2000
     },
     "md_subscriber": {
@@ -16,7 +16,8 @@
         },
         "subscription": {
             "symbols": [
-                "BTC-USDT"
+                "BTC-USDT",
+                "ETH-USDT"
             ],
             "channels": [
                 "tickers",

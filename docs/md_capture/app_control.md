@@ -112,8 +112,8 @@ The controller reads these parameters from `app_control_config`:
 
 | Parameter | Default | Behavior |
 | --- | --- | --- |
-| `exit_after_sec` | `null` | No runtime limit when absent/null; otherwise 0..86400 seconds from each accepted start, including start delivery and connection setup. Zero schedules asynchronous expiry immediately. |
-| `health_check_period_msec` | `2000` | Period of 0..60000 milliseconds; zero disables health checks. The first check occurs one period after entering `running`. |
+| `exit_after_sec` | `null` | No runtime limit when absent/null; otherwise `[0,86400]` seconds from each accepted start, including start delivery and connection setup. Zero schedules asynchronous expiry immediately. |
+| `health_check_period_msec` | `2000` | Period of `[0,60000]` milliseconds; zero disables health checks. The first check occurs one period after entering `running`. |
 
 The exit timer is armed before start notification, so it covers the complete run. It can stop
 the application in either `starting` or `running` when the I/O loop dispatches its callback.
