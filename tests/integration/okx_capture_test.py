@@ -201,7 +201,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
         if case == 'capture':
             assert b'pong' not in received
             data = output.read_bytes()
-            damaged = root / 'damaged.txt.partial'
+            damaged = root / 'damaged.dat'
             damaged.write_bytes(data[:-1])
             try:
                 list(reader.read_records(damaged))

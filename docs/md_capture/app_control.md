@@ -3,7 +3,7 @@
 Import `nom.services` and link `nom::services` for the shared `config_owner`, `asio_service`,
 `app_control` and [md_sink](../../src/services/md_sink.cppm) assembly nodes, application events
 and [MD logger](md_logger.md). Their module lives in `src/services/`.
-`okx::md_subscriber` remains in the OKX application; `nom.md_logger_ai` is a separate module.
+`okx::md_subscriber` lives in the OKX application.
 
 `nom::app_control` coordinates application start and stop, handles console signals, enforces an
 optional runtime limit and periodically asks downstream nodes to check their health. Components

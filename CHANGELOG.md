@@ -14,7 +14,7 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 - GitHub CI is enabled for build, test and quality checks. A Docker toolchain helper follows
   the latest CI image, with container build outputs separated from native builds.
 - Shared application nodes, lifecycle events, `md_logger` and `md_sink` are available through
-  `nom.services` / `nom::services`. `nom.md_logger_ai` remains independent.
+  `nom.services` / `nom::services`.
 - GCC 16 Debug builds share Asio declarations between service partitions to avoid duplicate
   `query`, `require` and `prefer` symbols.
 
@@ -32,9 +32,6 @@ Initial release.
   file, with batching, write retries, counters and final-write error reporting. Records contain
   a local receive timestamp in microseconds followed by the received JSON; symbols and channels
   share the same file, without rotation or metadata sidecars.
-- Independent `nom.md_logger_ai` implementation with bounded queues, unique run directories,
-  size/age rotation, per-file JSON metadata and segment publication without replacement.
-  The OKX app uses `nom.md_logger`.
 - Text capture reader with valid-prefix recovery, logger and application-control unit tests,
   config validation tests and a local TLS capture integration test.
 - Reference and design documentation for capture, backend processing and market-data services.

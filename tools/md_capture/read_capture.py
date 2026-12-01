@@ -14,18 +14,6 @@ import sys
 max_record_bytes = 256 * 1024 * 1024
 
 
-def read_metadata(path):
-    path = Path(path)
-    metadata_path = path.with_name(path.name.split('.', 1)[0] + '.meta.json')
-    metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
-    if not isinstance(metadata, dict) or not isinstance(metadata.get('format'), dict):
-        raise ValueError(f'{metadata_path}: metadata must contain a format object')
-    format_info = metadata['format']
-    if format_info.get('name') != 'nom.md_capture.text' or format_info.get('version') != 1:
-        raise ValueError(f'{metadata_path}: unsupported capture format/version')
-    return metadata
-
-
 def reject_non_json_constant(value):
     raise ValueError(f'non-JSON constant: {value}')
 

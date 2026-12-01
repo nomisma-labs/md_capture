@@ -21,8 +21,8 @@ build/dev/bin/okx_md_capture --config build/dev/config/okx_md_capture/okx_md_cap
 
 ### Bootstrap build and validation
 
-`./bootstrap.sh complete` runs application-control and config-ownership tests, both logger unit
-suites, generated config validation and a local TLS integration test. Coverage includes capture
+`./bootstrap.sh complete` runs application-control and config-ownership tests, the logger unit
+suite, generated config validation and a local TLS integration test. Coverage includes capture
 output and recovery, heartbeats, transport and storage failures, signals, runtime limits,
 append behavior and config defaults/overrides. The `dev` preset skips the TLS integration test.
 

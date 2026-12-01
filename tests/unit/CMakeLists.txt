@@ -5,4 +5,3 @@
 
 add_subdirectory(app_control)
 add_subdirectory(md_logger)
-add_subdirectory(md_logger_ai)

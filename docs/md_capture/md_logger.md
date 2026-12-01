@@ -9,14 +9,10 @@ messages into an in-memory queue, with a producer-owned pending buffer for conte
 writer thread to serialize and append batches.
 It has no symbol/channel table, channel distribution, inheritance or per-symbol files.
 
-Import `nom.services` and link `nom::services`. Applications also link `nom::core`
+Import `nom.services` and link `nom::services` from the `md_capture` CMake package. Applications also link `nom::core`
 to initialize the application logger. Public declarations and private state are in
 [md_logger.cppm](../../src/services/md_logger.cppm); function definitions and POSIX file I/O
 are in [md_logger.cpp](../../src/services/md_logger.cpp). There is no implementation header.
-
-The repository installs a CMake package named `md_capture` with two separate targets:
-`nom::services` and `nom::md_logger_ai`. The OKX app links `nom::services` for the shared
-application nodes and `md_logger`; neither target imports or links the other.
 
 ## First use
 
@@ -180,19 +176,11 @@ then drains its writer and reports any final-flush error through `nom::event::ap
 Ctrl-\ (`SIGQUIT`) flushes the operational application log only. It does not request an
 MD-writer flush or change its batching and shutdown behavior.
 
-## Other implementation and verification
-
-Import `nom.md_logger_ai` and link `nom::md_logger_ai` for `nom::md_logger_ai`. It owns
-`md_logger_ai_config`, `md_logger_ai_stats`, `capture_result` and its input type `capture_event_ai`.
-`nom.services` owns `nom::event::market_data` for `md_logger`; the two event types have the same timestamp
-and payload fields but are independent, so both modules can be imported together. Each writer
-has its own unit suite.
-
-`md_logger_ai` provides bounded queues, rotating segments, temporary-file publication and
-metadata; its API remains `append()` / `finish()`. It is not selected by the OKX app.
-Its independent implementation and tests remain available for experimentation. The planned
+The planned
 [session folder](md_capture_policy.md) and [OKX data files](../../apps/okx/okx_md_capture/md_capture_policy.md)
 are documented separately.
+
+## Verification
 
 Unit tests cover byte ownership, append behavior, batching, shutdown, pending buffer ordering and draining,
 producer progress during blocked writes, short/interrupted/zero writes and retry failures.
