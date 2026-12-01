@@ -2,7 +2,7 @@
 
 This guide describes the current one-file logger API. Start with the
 [MD capture reference design](md_capture_reference_design.md) for architecture and the
-[Improvement proposal](improvement_proposal.md) for future package storage.
+[MD capture folder policy](md_capture_policy.md) for planned session storage.
 
 `nom::md_logger` collects received market-data messages into one configured file. It copies
 messages into an in-memory queue, with a producer-owned pending buffer for contention, and uses one
@@ -190,9 +190,9 @@ has its own unit suite.
 
 `md_logger_ai` provides bounded queues, rotating segments, temporary-file publication and
 metadata; its API remains `append()` / `finish()`. It is not selected by the OKX app.
-Its independent implementation and tests remain available for experimentation. Future package
-storage follows the [Improvement proposal](improvement_proposal.md), whose calendar-only rotation
-and shared-folder coordination have not yet been implemented in the current app.
+Its independent implementation and tests remain available for experimentation. The planned
+[session folder](md_capture_policy.md) and [OKX data files](../../apps/okx/okx_md_capture/md_capture_policy.md)
+are documented separately.
 
 Unit tests cover byte ownership, append behavior, batching, shutdown, pending buffer ordering and draining,
 producer progress during blocked writes, short/interrupted/zero writes and retry failures.

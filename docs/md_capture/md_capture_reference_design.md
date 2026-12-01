@@ -5,7 +5,7 @@ AI-generated : finish review
 The doc describes the current state of MD capture for OKX and general approaches which will be applied to all other exchanges.
 
 Please also see:
-1. Future work in [Improvement proposal](improvement_proposal.md)
+1. [MD capture folder policy](md_capture_policy.md) for the planned session layout and common metadata
 2. [Backend processing](backend_processing.md) - clean raw data, separate symbols streams, combine data channels, normalize, reformat, fill in gaps
 3. [Market data services](md_services.md) covers the customer-facing MD directory (by exchange, asset class, symbol, date, granularity, type) and data delivery method.
 
@@ -33,8 +33,10 @@ contains many symbols or channels.
 A separately subscribed stream has its own logger. A connection session identifies a continuous
 subscription; a file period is a storage boundary and does not start or end that session.
 
-Folder packaging, requesters and symbol acquisition are agreed directions, not implemented
-features of the current reference. The descriptor name and schema remain open.
+The [MD capture folder policy](md_capture_policy.md) defines the planned session folder and
+common metadata. Each exchange owns its data layout and processing. The
+[OKX capture policy](../../apps/okx/okx_md_capture/md_capture_policy.md) describes the first
+application of that policy. Requesters and symbol acquisition remain planned work.
 
 ## Current reference flow
 

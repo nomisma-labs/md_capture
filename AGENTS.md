@@ -8,7 +8,7 @@ communication and the `nom.core` module / `nom::core` target through `nom_core`.
 with one serialized producer, a contention
 pending buffer, one writer thread and one configured append-only file. The independent `nom.md_logger_ai` module provides `md_logger_ai`
 with bounded queues and segment publication. The first app, `okx_md_capture`, captures configured
-Spot instruments using JSON configuration. Production follow-up work is tracked in `TODO.md`.
+Spot instruments using JSON configuration.
 <!-- repo-description:end -->
 
 Read and follow the rules every Nomisma repo shares: @docs/kit/agents.md

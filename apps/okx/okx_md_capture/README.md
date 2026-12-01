@@ -100,6 +100,9 @@ The sink uses the periodic health checks to detect MD writer failures even durin
 
 ## Market data output
 
+The [OKX capture policy](md_capture_policy.md) describes the planned session folder and hourly
+files. The current application writes the single output file described below.
+
 Received JSON messages are appended to `md_sink.md_logger.file`. All subscribed symbols and
 channels share this file. Parent directories are created on the first write batch, and existing
 contents are retained on restart.
