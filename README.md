@@ -20,9 +20,9 @@ operating guides and improvement plans.
 
 ## Dependencies
 
-[`asio_comm`](external/asio_comm/README.md) (`v0.6.2`) is the sole direct repository dependency,
+[`asio_comm`](external/asio_comm/README.md) (`d0b2bc6`) is the sole direct repository dependency,
 pinned at `external/asio_comm`. It supplies communication services and brings `nom_core`
-transitively for core facilities.
+transitively for core facilities, including configuration paths and plain or gzip file streams.
 
 System prerequisites include Boost, OpenSSL development files and CA certificates.
 See the [build guide](docs/kit/build.md#toolchain) for compiler and build-tool requirements.
