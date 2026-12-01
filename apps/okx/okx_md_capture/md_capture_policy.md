@@ -25,7 +25,7 @@ data/
 ## Raw data and hourly files
 
 The writer records JSON subscription responses, exchange errors and market updates in receive
-order. Each line contains the Unix receive timestamp in microseconds, a space and the JSON
+order. Each line contains the steady-clock receive timestamp in microseconds, a space and the JSON
 object. Literal CR and LF bytes become spaces. The subscriber handles `pong` as a heartbeat.
 
 The UTC receive hour determines the filename `YYYYMMDD-HH.dat`. A record received at

@@ -134,7 +134,8 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
         worker = threading.Thread(target=serve, daemon=True)
         worker.start()
         environment = dict(os.environ, SSL_CERT_FILE=str(certificate), SSL_CERT_DIR=str(root / 'empty'))
-        started_us = time.time_ns() // 1000
+        # Linux libstdc++ uses CLOCK_MONOTONIC for the WebSocket steady_clock.
+        started_us = time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1000
         process = subprocess.Popen([client, '--config', str(config), '--set', '/md_sink/md_logger/file=' + str(output)], env=environment,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         if case == 'signal':
@@ -160,7 +161,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
         assert not worker.is_alive(), case
         assert not errors, (case, errors, stdout, stderr)
         assert process.returncode == (1 if case in ('disconnect', 'missing_pong', 'storage_error', 'flush_error', 'signal') else 0), (case, stdout, stderr)
-        finished_us = time.time_ns() // 1000
+        finished_us = time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1000
         if case == 'capture':
             assert stdout == '' and stderr == '', (stdout, stderr)
             operational_log = app_log.read_text()

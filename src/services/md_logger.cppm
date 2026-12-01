@@ -8,6 +8,7 @@ export module nom.services:md_logger;
 
 import std;
 import nom.core;
+import nom.asio_comm;
 
 #if defined(__GNUC__) && !defined(__clang__) && __GNUC__ == 16
 // Load core's existing config-wrapper instantiations before declaring another config.
@@ -22,7 +23,7 @@ export namespace nom
         // Views are borrowed for log(); accepted payloads are copied before return.
         struct market_data
         {
-            std::chrono::system_clock::time_point received_at;
+            network_timestamp received_at;
             std::string_view payload;
         };
     } // namespace event

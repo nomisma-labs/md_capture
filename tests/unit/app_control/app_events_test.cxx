@@ -58,11 +58,26 @@ namespace
         }
     };
 
+    template <typename Traits> struct timestamp_probe
+    {
+        struct context_mixin
+        {
+            nom::network_timestamp received_at{};
+        };
+
+        void on_response(const nom::event::market_data& event)
+        {
+            nom::ctx(this).received_at = event.received_at;
+            nom::relay<Traits>::pass_response(this, event);
+        }
+    };
+
     struct test_assembly : nom::assembly<test_assembly,
                                          nom::config_owner,
                                          nom::asio_service,
                                          nom::app_control,
                                          nom::md_sink,
+                                         timestamp_probe,
                                          okx::md_subscriber,
                                          trailing_probe>
     {
@@ -113,7 +128,7 @@ TEST_CASE("A failed sink forwards health checks without generating repeated stop
     const auto config = make_config();
     nom::relay<test_assembly> app(config);
     app.request(nom::event::app_start{});
-    app.respond(nom::event::market_data{std::chrono::system_clock::now(), R"({"price":"1"})"});
+    app.respond(nom::event::market_data{std::chrono::steady_clock::now(), R"({"price":"1"})"});
     // Draining the writer exposes the storage failure deterministically.
     app.request(nom::event::app_stop{});
     REQUIRE(app.ctx().status() == nom::app_status::failure);
@@ -124,7 +139,7 @@ TEST_CASE("A failed sink forwards health checks without generating repeated stop
     CHECK(app.ctx().status() == nom::app_status::failure);
 }
 
-TEST_CASE("Capture nodes restart and append data from each accepted run")
+TEST_CASE("Capture nodes restart and append the WebSocket receive timestamp from each accepted run")
 {
     nom::init_logger(nom::main_logger);
     const auto directory =
@@ -135,14 +150,17 @@ TEST_CASE("Capture nodes restart and append data from each accepted run")
     config.md_sink.md_logger.file = path.string();
     {
         nom::relay<test_assembly> app(config);
+        okx::md_subscriber<test_assembly>& subscriber = static_cast<test_assembly::body&>(app.ctx());
+        nom::web_socket connection(app.ctx().io.get_executor(), nom::url(*config.md_subscriber.connection->endpoint));
         for (unsigned run = 1; run <= 2; ++run)
         {
             app.ctx().io.restart();
             app.request(nom::event::app_start{});
             app.request(nom::event::app_start{});
             const auto payload = std::format("{{\"run\":{}}}", run);
-            app.respond(nom::event::market_data{std::chrono::system_clock::time_point{std::chrono::microseconds{run}},
-                                                payload});
+            const nom::network_timestamp received_at{std::chrono::microseconds{run} + 567ns};
+            subscriber(connection, nom::event::ws_data{.ts = received_at, .data = payload});
+            CHECK(app.ctx().received_at == received_at);
             app.request(nom::event::app_health_check{});
             // Cancel connection work before running the context: no server is required.
             app.request(nom::event::app_stop{});

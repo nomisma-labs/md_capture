@@ -108,10 +108,9 @@ namespace okx
 
         void operator()(nom::web_socket&, const nom::event::ws_data& event)
         {
-            const auto received_at = std::chrono::system_clock::now();
             // OKX pong is application heartbeat traffic; data records contain received JSON objects.
             if (event.sv_data() != "pong")
-                relay::pass_response(this, nom::event::market_data{received_at, event.sv_data()});
+                relay::pass_response(this, nom::event::market_data{event.ts, event.sv_data()});
             if (!client_.is_connected())
                 return;
             if (!awaiting_pong_ || event.sv_data() == "pong")

@@ -107,8 +107,8 @@ Received JSON messages are appended to `md_sink.md_logger.file`. All subscribed 
 channels share this file. Parent directories are created on the first write batch, and existing
 contents are retained on restart.
 
-Each record is `<timestamp-microseconds><space><JSON-object><LF>`. The timestamp is the local
-receive time in microseconds since the Unix epoch. Literal CR/LF bytes in a message become
+Each record is `<timestamp-microseconds><space><JSON-object><LF>`. The timestamp is the WebSocket's
+steady-clock receive time in microseconds. Literal CR/LF bytes in a message become
 spaces; other bytes and JSON escapes remain unchanged. Subscription acknowledgements and
 exchange error responses are recorded alongside market-data messages.
 

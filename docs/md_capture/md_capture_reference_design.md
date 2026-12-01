@@ -42,7 +42,7 @@ application of that policy. Requesters and symbol acquisition remain planned wor
 
 ```mermaid
 flowchart LR
-    X["OKX Spot"] --> S["Subscriber: receive and timestamp"]
+    X["OKX Spot"] --> S["Subscriber: forward timestamp and payload"]
     S --> L["MD logger: buffer records"]
     L --> W["Background batch writing"]
     W --> F["Data file"]
@@ -63,9 +63,8 @@ The current text format is:
 <local-receive-timestamp-in-microseconds> <received-JSON-object><LF>
 ```
 
-Time is measured since the Unix epoch, sampled at application receive-callback entry. It is
-neither an exchange timestamp nor a hardware network timestamp; microsecond units do not
-promise microsecond accuracy. Each complete application message becomes one record. Literal
+The WebSocket samples the steady clock when the message read completes.
+Each complete application message becomes one record. Literal
 CR/LF bytes in the payload become spaces; existing JSON escapes, field order and number spelling
 remain unchanged. This is not a byte-for-byte archive of multiline payloads or network frames.
 
