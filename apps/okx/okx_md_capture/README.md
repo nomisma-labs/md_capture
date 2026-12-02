@@ -13,7 +13,6 @@ From the repository root:
 
 ```bash
 cmake --workflow --preset dev
-mkdir -p data
 build/dev/bin/okx_md_capture --config build/dev/config/okx_md_capture/okx_md_capture.json --check-config
 build/dev/bin/okx_md_capture --config build/dev/config/okx_md_capture/okx_md_capture.json \
     --set /app_control/exit_after_sec=10
@@ -24,7 +23,7 @@ build/dev/bin/okx_md_capture --config build/dev/config/okx_md_capture/okx_md_cap
 `./bootstrap.sh complete` runs application-control and config-ownership tests, the logger unit
 suite, generated config validation and a local TLS integration test. Coverage includes capture
 output and recovery, heartbeats, transport and storage failures, signals, runtime limits,
-append behavior and config defaults/overrides. The `dev` preset skips the TLS integration test.
+hourly rollover and config defaults/overrides. The `dev` preset skips the TLS integration test.
 
 ## Configuration
 
@@ -42,7 +41,7 @@ app_config
 │       └── channels
 ├── md_sink
 │   └── md_logger
-│       ├── file
+│       ├── store (folder_prefix, metafile, datafile_prefix, compression)
 │       ├── flush_records
 │       └── flush_ms
 └── app_control
@@ -50,7 +49,7 @@ app_config
     └── health_check_period_msec
 ```
 
-`md_subscriber.subscription.symbols` and `md_sink.md_logger.file` are required.
+`md_subscriber.subscription.symbols` and `md_sink.md_logger.store.folder_prefix` are required.
 The tables below show the defaults for the remaining config params.
 For configuration discovery, command-line overrides, validation and generation, see the
 [json_config introduction](https://github.com/nomisma-labs/json_config/blob/master/docs/json_config/intro.md).
@@ -82,7 +81,7 @@ to `md_sink`.
 
 | Param | Default | Meaning and constraints |
 | --- | --- | --- |
-| `md_logger.file` | Required | Capture output file. Relative paths resolve from the process working directory. |
+| `md_logger.store.folder_prefix` | Required | Session folder prefix. Relative paths resolve from the process working directory. See the [store configuration](../../../docs/md_capture/md_capture_policy.md#store-configuration) for compression and filenames. |
 | `md_logger.flush_records` | `16384` | Positive queued-record threshold for waking the writer; a batching trigger, not a buffer capacity limit. |
 | `md_logger.flush_ms` | `2000` | Writer wait for a partially filled shared buffer, in milliseconds; 1..60000. Pending-buffer time and file I/O can add further delay. |
 
@@ -100,30 +99,22 @@ The sink uses the periodic health checks to detect MD writer failures even durin
 
 ## Market data output
 
-The [OKX capture policy](md_capture_policy.md) describes the planned session folder and hourly
-files. The current application writes the single output file described below.
-
-Received JSON messages are appended to `md_sink.md_logger.file`. All subscribed symbols and
-channels share this file. Parent directories are created on the first write batch, and existing
-contents are retained on restart.
+Each run creates a fresh session folder. All subscribed symbols and channels share its
+hourly files. The [OKX capture policy](md_capture_policy.md) describes the layout.
 
 Each record is `<timestamp-microseconds><space><JSON-object><LF>`. The timestamp is the WebSocket's
 receive time in Unix microseconds. Literal CR/LF bytes in a message become
 spaces; other bytes and JSON escapes remain unchanged. Subscription acknowledgements and
 exchange error responses are recorded alongside market-data messages.
 
-The writer uses one append-only file without rotation or metadata sidecars. Writes are buffered,
-and the logger does not call `fsync`. See the [MD logger guide](../../../docs/md_capture/md_logger.md)
-for buffering, write-error handling and durability details.
-
-With the sample config, inspect the output from the repository root:
+The default output is gzip. To inspect a session from the repository root, pass its hourly
+files to the reader, for example:
 
 ```bash
-cat data/okx_spot.dat
-python3 tools/md_capture/read_capture.py data/okx_spot.dat
-# Inspect complete records before a malformed or unfinished tail:
-python3 tools/md_capture/read_capture.py --recover data/okx_spot.dat
+python3 tools/md_capture/read_capture.py data/okx-spot-20261202-172235-123/*.dat.gz
 ```
+
+See the [MD logger guide](../../../docs/md_capture/md_logger.md) for batching and shutdown.
 
 ## App lifecycle
 

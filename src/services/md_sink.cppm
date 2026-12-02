@@ -31,9 +31,8 @@ export namespace nom
     public:
         void on_request(nom::event::app_start event)
         {
-            // Each run gets a fresh worker; the configured file remains append-only.
             md_logger_.emplace(cfg().md_logger);
-            LINFO("Capture file: {}", md_logger_->file());
+            LINFO("Capture session folder: {}", md_logger_->folder().string());
             relay::pass_request(this, event);
         }
 

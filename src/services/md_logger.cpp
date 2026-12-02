@@ -5,11 +5,8 @@ module;
 
 #include <spd_logger/logging.h>
 
-#include <cerrno>
 // Keep C stdio declarations visible before module imports (GCC 16 optimizer workaround).
 #include <cstdio>
-#include <fcntl.h>
-#include <unistd.h>
 
 module nom.services;
 
@@ -20,16 +17,24 @@ namespace nom
 {
     std::expected<void, std::string> md_logger_config::validate() const
     {
-        if (file.empty() || std::filesystem::path(file).filename().empty() || *flush_records == 0 ||
-            *flush_records > std::numeric_limits<std::size_t>::max() || *flush_ms == 0 || *flush_ms > 60000)
-            return std::unexpected("MD logger requires a file, positive flush_records and flush_ms 1..60000");
+        if (const auto valid = store.validate(); !valid)
+            return std::unexpected("/store" + valid.error());
+        if (*flush_records == 0 || *flush_records > std::numeric_limits<std::size_t>::max() || *flush_ms == 0 ||
+            *flush_ms > 60000)
+            return std::unexpected("MD logger requires positive flush_records and flush_ms 1..60000");
         return {};
     }
 
-    md_logger::md_logger(const md_logger_config& config) : config_(config)
+    const md_logger_config& checked(const md_logger_config& config)
     {
-        if (const auto valid = config_.validate(); !valid)
+        if (const auto valid = config.validate(); !valid)
             throw std::invalid_argument(valid.error());
+        return config;
+    }
+
+    md_logger::md_logger(const md_logger_config& config)
+        : config_(checked(config)), store_(std::in_place, config_.store), folder_(store_->folder())
+    {
         pending_buffer_.reserve(static_cast<std::size_t>(*config_.flush_records));
         buffer_.reserve(static_cast<std::size_t>(*config_.flush_records));
         flush_buffer_.reserve(static_cast<std::size_t>(*config_.flush_records));
@@ -53,7 +58,7 @@ namespace nom
 
     bool md_logger::log(const event::market_data& event)
     {
-        message msg{clock::ts(event.received_at), std::string(event.payload)};
+        message msg{event.received_at, std::string(event.payload)};
         std::unique_lock lock(mutex_, std::try_to_lock);
         if (lock.owns_lock())
         {
@@ -115,80 +120,34 @@ namespace nom
         return stats_;
     }
 
-    const std::string& md_logger::file() const noexcept
+    const std::filesystem::path& md_logger::folder() const noexcept
     {
-        return config_.file;
-    }
-
-    int md_logger::open_file() const
-    {
-        for (std::size_t errors = 0;;)
-        {
-            const int descriptor = ::open(config_.file.c_str(), O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
-            if (descriptor >= 0)
-                return descriptor;
-            const int failure = errno;
-            if (failure == EINTR)
-                continue;
-            if (++errors == max_write_errors)
-                throw std::system_error(failure, std::generic_category(), "open MD log " + config_.file);
-            std::this_thread::sleep_for(write_error_timeout);
-        }
-    }
-
-    void md_logger::write_data(int descriptor, std::span<const char> data)
-    {
-        std::size_t errors = 0;
-        while (!data.empty())
-        {
-            const auto written = ::write(descriptor, data.data(), data.size());
-            if (written > 0)
-            {
-                data = data.subspan(static_cast<std::size_t>(written));
-                continue;
-            }
-            const int failure = written == 0 ? EIO : errno;
-            if (failure == EINTR)
-                continue;
-            if (++errors == max_write_errors)
-                throw std::system_error(failure, std::generic_category(), "write MD log");
-            // Keep the unwritten suffix: retrying the whole batch would duplicate its prefix.
-            std::this_thread::sleep_for(write_error_timeout);
-        }
+        return folder_;
     }
 
     void md_logger::flush()
     {
-        bytes_.clear();
+        std::uint64_t bytes = 0;
+        std::string record;
         for (const auto& entry : flush_buffer_)
         {
-            std::array<char, 20> timestamp;
+            std::array<char, 21> timestamp;
             const auto converted =
-                std::to_chars(timestamp.data(), timestamp.data() + timestamp.size(), entry.received_us);
-            bytes_.insert(bytes_.end(), timestamp.data(), converted.ptr);
-            bytes_.push_back(' ');
-            for (const char value : entry.content)
-                bytes_.push_back(value == '\r' || value == '\n' ? ' ' : value);
-            bytes_.push_back('\n');
+                std::to_chars(timestamp.data(), timestamp.data() + timestamp.size() - 1, clock::ts(entry.received_at));
+            *converted.ptr = ' ';
+            record.assign(timestamp.data(), converted.ptr + 1);
+            for (const char ch : entry.content)
+                record.push_back(ch == '\r' || ch == '\n' ? ' ' : ch);
+            record.push_back('\n');
+            store_->write(entry.received_at, record);
+            bytes += record.size();
         }
-        const int descriptor = open_file();
-        try
-        {
-            write_data(descriptor, bytes_);
-            LINFO("Written {} bytes to file {}", bytes_.size(), config_.file);
-        }
-        catch (...)
-        {
-            ::close(descriptor);
-            throw;
-        }
-        // Do not retry close: the descriptor may already have been released.
-        if (::close(descriptor) != 0)
-            throw std::system_error(errno, std::generic_category(), "close MD log");
+        store_->flush();
+        LINFO("Written {} records ({} bytes) to {}", flush_buffer_.size(), bytes, folder().string());
         {
             std::lock_guard lock(mutex_);
             stats_.flushed_messages += flush_buffer_.size();
-            stats_.flushed_bytes += bytes_.size();
+            stats_.flushed_bytes += bytes;
         }
         flush_buffer_.clear();
     }
@@ -197,7 +156,7 @@ namespace nom
     {
         try
         {
-            for (bool file_ready = false;;)
+            for (;;)
             {
                 {
                     std::unique_lock lock(mutex_);
@@ -214,19 +173,6 @@ namespace nom
                     buffer_.swap(flush_buffer_);
                 }
                 // All filesystem work and serialization run outside the producer lock.
-                if (!file_ready)
-                {
-                    const auto prepare_folder = [this]()
-                    {
-                        const auto parent = std::filesystem::path(config_.file).parent_path();
-                        if (!parent.empty())
-                            std::filesystem::create_directories(parent);
-                    };
-
-                    prepare_folder();
-                    LINFO("Prepare file {} to write", config_.file);
-                    file_ready = true;
-                }
                 flush();
             }
         }
@@ -235,6 +181,7 @@ namespace nom
             std::lock_guard lock(mutex_);
             failure_ = failure.what();
         }
+        store_.reset();
     }
 
 } // namespace nom

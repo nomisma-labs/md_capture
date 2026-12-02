@@ -14,20 +14,20 @@ export namespace nom
 {
     struct md_session_store_config
     {
-        cfg_path folder;
+        cfg_path folder_prefix;
         cfg_defaulted<cfg_string> metafile{"manifest.json"};
-        cfg_defaulted<cfg_string> datafile{};
+        cfg_defaulted<cfg_string> datafile_prefix{};
         cfg_defaulted<cfg_bool> compression{true};
 
         std::expected<void, std::string> validate() const;
     };
-    NOM_JCONFIG(md_session_store_config, folder, metafile, datafile, compression)
+    NOM_JCONFIG(md_session_store_config, folder_prefix, metafile, datafile_prefix, compression)
 
     class md_session_store
     {
     public:
-        explicit md_session_store(md_session_store_config config, clock::time_point start = clock::now());
-        ~md_session_store();
+        explicit md_session_store(const md_session_store_config& config, clock::time_point start = clock::now());
+        ~md_session_store() = default;
         md_session_store(const md_session_store&) = delete;
         md_session_store& operator=(const md_session_store&) = delete;
         md_session_store(md_session_store&&) = delete;
@@ -39,16 +39,15 @@ export namespace nom
         }
         std::filesystem::path metafile() const;
         std::filesystem::path datafile(clock::time_point received_at) const;
-        // Append an encoded record using its original receive timestamp.
         void write(clock::time_point received_at, std::string_view bytes);
-        // Finalize the current file and report any buffered write or close errors.
-        void close();
+        void flush();
 
     private:
+        void create_storage_folder(clock::time_point start);
         std::filesystem::path datafile_for_hour(clock::hour_point hour) const;
-        md_session_store_config config_;
+        const md_session_store_config& config_;
         std::filesystem::path folder_;
-        struct hourly_output;
-        std::unique_ptr<hourly_output> output_;
+        clock::hour_point latest_file_hour_{};
+        std::optional<write_fstream> output_;
     };
 } // namespace nom

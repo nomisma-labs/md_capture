@@ -5,7 +5,7 @@ AI-generated : finish review
 The doc describes the current state of MD capture for OKX and general approaches which will be applied to all other exchanges.
 
 Please also see:
-1. [MD capture folder policy](md_capture_policy.md) for the planned session layout and common metadata
+1. [MD capture folder policy](md_capture_policy.md) for the session layout and planned metadata
 2. [Backend processing](backend_processing.md) - clean raw data, separate symbols streams, combine data channels, normalize, reformat, fill in gaps
 3. [Market data services](md_services.md) covers the customer-facing MD directory (by exchange, asset class, symbol, date, granularity, type) and data delivery method.
 
@@ -33,8 +33,7 @@ contains many symbols or channels.
 A separately subscribed stream has its own logger. A connection session identifies a continuous
 subscription; a file period is a storage boundary and does not start or end that session.
 
-The [MD capture folder policy](md_capture_policy.md) defines the planned session folder and
-common metadata. Each exchange owns its data layout and processing. The
+The [MD capture folder policy](md_capture_policy.md) defines the session folder and planned metadata. Each exchange owns its data layout and processing. The
 [OKX capture policy](../../apps/okx/okx_md_capture/md_capture_policy.md) describes the first
 application of that policy. Requesters and symbol acquisition remain planned work.
 
@@ -44,8 +43,8 @@ application of that policy. Requesters and symbol acquisition remain planned wor
 flowchart LR
     X["OKX Spot"] --> S["Subscriber: forward timestamp and payload"]
     S --> L["MD logger: buffer records"]
-    L --> W["Background batch writing"]
-    W --> F["Data file"]
+    L --> W["Session store"]
+    W --> F["Hourly data files"]
     S -. "source failure" .-> O["Operational supervision"]
     L -. "storage status" .-> O
 ```
@@ -83,18 +82,17 @@ Shutdown first stops the producer, then drains and joins its writer. The existin
 already performs finishing and reports recorded writer failure; `error()` provides the reason.
 Destruction provides cleanup but is not a positive recording-success report.
 
-Writes retain the unwritten suffix after a short write. Exhausted storage retries become a
-recording failure. Successful writes and closes do not establish power-loss durability.
+The writer reports errors from opening, writing and flushing the hourly stream.
 Future package completion must extend these guarantees across all participating loggers.
 
 ## Current limitations
 
 | Area | Current reference and consequence |
 | --- | --- |
-| Packaging | One append file; no process-owned package folders, descriptors or calendar rotation |
+| Packaging | Each run owns a session folder with hourly files. Manifest generation is planned |
 | Queueing | One serialized producer; unbounded backlog. Batching thresholds are not capacity limits |
 | Idle pending data | Contended records enter a pending buffer, transferred on a later successful enqueue or `stop()`; the flush period alone does not bound their residence time |
-| Storage | Each batch opens, appends and closes the file. No explicit durability sync or protection against another instance using that path |
+| Storage | The writer flushes each batch and finalizes the active hourly file on rollover or shutdown. Power-loss durability is unverified |
 | Recovery | An inspection reader can return the valid text prefix; no managed recovery, upload or package-publication service exists |
 | Protocol context | Only receive time and payload are recorded. Binary framing, FIX session context, requests, symbols and machine-readable lifecycle evidence need further design |
 | Feed health | No complete readiness, automatic reconnect, gap-accounting or market-data freshness contract yet |

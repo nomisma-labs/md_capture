@@ -5,10 +5,12 @@
 """Inspect timestamped text capture; --recover reads complete records before a malformed tail."""
 
 import argparse
+import gzip
 import json
 from pathlib import Path
 import re
 import sys
+import zlib
 
 
 max_record_bytes = 256 * 1024 * 1024
@@ -19,13 +21,14 @@ def reject_non_json_constant(value):
 
 
 def read_records(path, recover=False):
-    with Path(path).open('rb') as stream:
+    open_capture = gzip.open if Path(path).suffix == '.gz' else open
+    with open_capture(path, 'rb') as stream:
         while True:
             offset = stream.tell()
-            line = stream.readline(max_record_bytes + 1)
-            if not line:
-                return
             try:
+                line = stream.readline(max_record_bytes + 1)
+                if not line:
+                    return
                 if len(line) > max_record_bytes:
                     raise ValueError('record exceeds reader limit of 256 MiB')
                 if not line.endswith(b'\n'):
@@ -43,7 +46,7 @@ def read_records(path, recover=False):
                 if not isinstance(document, dict):
                     raise ValueError('record payload must be a JSON object')
                 yield {'received_us': received_us, 'data': text}
-            except (ValueError, UnicodeError) as error:
+            except (ValueError, EOFError, gzip.BadGzipFile, zlib.error) as error:
                 if not recover:
                     raise ValueError(f'{path}: byte {offset}: {error}') from error
                 print(f'{path}: recovery stopped at byte {offset}: {error}', file=sys.stderr)

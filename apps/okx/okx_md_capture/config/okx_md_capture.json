@@ -6,7 +6,7 @@
         }
     },
     "app_control": {
-        "exit_after_sec": 3600,
+        "exit_after_sec": 600,
         "health_check_period_msec": 2000
     },
     "md_subscriber": {
@@ -28,7 +28,9 @@
     },
     "md_sink": {
         "md_logger": {
-            "file": "data/okx_spot.dat"
+            "store": {
+                "folder_prefix": "data/okx-spot"
+            }
         }
     }
 }

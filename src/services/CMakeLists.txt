@@ -6,4 +6,4 @@ nom_lib(services IMPORT_STD
             md_logger.cppm md_session_store.cppm md_sink.cppm
     SOURCES md_logger.cpp md_session_store.cpp
     PUBLIC_DEPS nom::asio_comm nom::core Boost::headers
-    PRIVATE_DEPS Threads::Threads Boost::iostreams)
+    PRIVATE_DEPS Threads::Threads)

@@ -6,6 +6,7 @@
 
 import argparse
 import base64
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -66,7 +67,7 @@ def upgrade(connection):
 
 
 def run_case(client, root, context, certificate, reader, case, reader_path):
-    output = root / case / 'md.log'
+    prefix = root / case / 'okx-spot'
     config = root / f'{case}.json'
     payloads = [b'{"event":"subscribe","arg":{"channel":"trades","instId":"BTC-USDT"}}',
                 b'{"arg":{"instId":"BTC-USDT"},\r\n"data":[{\n"px":"1"}]}',
@@ -87,17 +88,11 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
                 'subscription': {'symbols': ['btc-usdt', 'ETH-USDT'], 'channels': ['trades']}},
             'app_control': {'exit_after_sec': 1 if case == 'flush_error' else 3,
                             'health_check_period_msec': 50},
-            'md_sink': {'md_logger': {'file': str(root / 'unused_output'),
+            'md_sink': {'md_logger': {'store': {'folder_prefix': str(root / 'unused_output'), 'compression': case == 'capture'},
                                       'flush_ms': 60000 if case in ('signal', 'flush_error', 'flush_signal') else 10}}}
         if case in ('capture', 'flush_signal'):
             settings['log'] = {'file': {'path': f'~/{app_log.name}'}}
         config.write_text(json.dumps(settings))
-        if case in ('storage_error', 'flush_error'):
-            output.mkdir(parents=True)  # An output directory makes open-for-append fail.
-        elif case == 'capture':
-            output.parent.mkdir(parents=True)
-            output.write_bytes(b'1 {}\n')
-
         def serve():
             try:
                 raw, _ = listener.accept()
@@ -110,11 +105,20 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
                         assert json.loads(subscription) == {'op': 'subscribe', 'args': [
                             {'channel': 'trades', 'instId': 'BTC-USDT'},
                             {'channel': 'trades', 'instId': 'ETH-USDT'}]}
-                        for payload in payloads:
-                            send(connection, payload)
-                        send(connection, b'barrier', 9)
-                        assert receive(connection) == (10, b'barrier')
-                        ready.set()
+                        if case in ('storage_error', 'flush_error'):
+                            session, = prefix.parent.glob('okx-spot-*')
+                            now = time.time()
+                            for stamp in (now, now + 3600):
+                                (session / time.strftime('%Y%m%d-%H.dat', time.gmtime(stamp))).mkdir()
+                        if case == 'storage_error':
+                            # Leave the feed idle so the health check observes the writer failure.
+                            send(connection, payloads[0])
+                        else:
+                            for payload in payloads:
+                                send(connection, payload)
+                            send(connection, b'barrier', 9)
+                            assert receive(connection) == (10, b'barrier')
+                            ready.set()
                         if case == 'disconnect':
                             send(connection, b'\x03\xe8', 8)
                         while True:
@@ -135,7 +139,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
         worker.start()
         environment = dict(os.environ, HOME=str(root), SSL_CERT_FILE=str(certificate), SSL_CERT_DIR=str(root / 'empty'))
         started_us = time.time_ns() // 1000
-        process = subprocess.Popen([client, '--config', str(config), '--set', '/md_sink/md_logger/file=' + str(output)], env=environment,
+        process = subprocess.Popen([client, '--config', str(config), '--set', '/md_sink/md_logger/store/folder_prefix=' + str(prefix)], env=environment,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         if case == 'signal':
             assert ready.wait(8)
@@ -155,7 +159,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
             assert process.poll() is None, 'a repeated SIGQUIT stopped capture'
             process.send_signal(signal.SIGINT)
         stdout, stderr = process.communicate(timeout=12)
-        assert not (root / 'unused_output').exists(), 'string override was not applied'
+        assert not list(root.glob('unused_output*')), 'string override was not applied'
         worker.join(9)
         assert not worker.is_alive(), case
         assert not errors, (case, errors, stdout, stderr)
@@ -166,8 +170,9 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
             operational_log = app_log.read_text()
             assert 'Connected:' in operational_log and 'Capture stopped:' in operational_log, operational_log
             assert 'BTC-USDT' not in operational_log and '"px"' not in operational_log
+        session, = prefix.parent.glob('okx-spot-*')
         if case in ('storage_error', 'flush_error'):
-            assert output.is_dir()
+            assert all(item.is_dir() for item in session.iterdir())
             if case == 'flush_error':
                 assert 'Capture finalization failed:' in stdout + stderr, (stdout, stderr)
                 assert 'MD logger failed:' not in stdout + stderr, 'failure must first occur during stop'
@@ -175,12 +180,17 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
                 assert 'MD logger failed:' in stdout + stderr, (stdout, stderr)
             print(f'{case}: passed')
             return
-        assert output.is_file(), (case, stdout, stderr)
-        assert list(output.parent.iterdir()) == [output]
-        records = list(reader.read_records(output))
-        if case == 'capture':
-            assert records[0] == {'received_us': 1, 'data': '{}'}, records
-            records = records[1:]
+        files = sorted(session.iterdir())
+        assert files
+        records = []
+        for path in files:
+            batch = list(reader.read_records(path))
+            assert batch
+            file_hour = batch[0]['received_us'] // 3_600_000_000
+            hour = time.strftime('%Y%m%d-%H', time.gmtime(file_hour * 3600))
+            assert path.name == hour + ('.dat.gz' if case == 'capture' else '.dat')
+            assert all(record['received_us'] // 3_600_000_000 <= file_hour for record in batch)
+            records.extend(batch)
         assert all(started_us <= record['received_us'] <= finished_us for record in records)
         received = [record['data'].encode('utf-8') for record in records]
         assert received[:len(payloads)] == expected_payloads, (case, received)
@@ -188,11 +198,11 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
             assert received[len(payloads):] and all(payload == later_payload for payload in received[len(payloads):])
         else:
             assert received == expected_payloads, (case, received)
-        raw = output.read_bytes()
-        assert len(raw.splitlines()) == len(list(reader.read_records(output)))
+        raw = b''.join(gzip.decompress(path.read_bytes()) if path.suffix == '.gz' else path.read_bytes()
+                       for path in files)
+        assert len(raw.splitlines()) == len(records)
         assert raw.endswith(b'\n') and b'NOMMD' not in raw
-        lines = raw.splitlines()[1:] if case == 'capture' else raw.splitlines()
-        for line in lines:
+        for line in raw.splitlines():
             timestamp, separator, body = line.partition(b' ')
             assert timestamp.isdigit() and separator == b' ', line
             assert isinstance(json.loads(body), dict), line
@@ -200,7 +210,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
         assert b'BTC-USDT' not in stdout.encode() and b'"px"' not in stdout.encode()
         if case == 'capture':
             assert b'pong' not in received
-            data = output.read_bytes()
+            data = raw
             damaged = root / 'damaged.dat'
             damaged.write_bytes(data[:-1])
             try:
@@ -208,7 +218,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
                 raise AssertionError('strict reader accepted truncated capture')
             except ValueError:
                 pass
-            assert len(list(reader.read_records(damaged, recover=True))) == len(list(reader.read_records(output))) - 1
+            assert len(list(reader.read_records(damaged, recover=True))) == len(records) - 1
             for invalid in [b'bad timestamp {}\n', b'123\t{}\n', b'123 {bad}\n', b'123 {"v":"bad\\escape"}\n',
                             b'123 {"v":"\xff"}\n', b'123 []\n', b'123 pong\n', b'123 {"v":NaN}\n', b'123 {}\r\n']:
                 damaged.write_bytes(data + invalid)
@@ -217,12 +227,12 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
                     raise AssertionError('strict reader accepted malformed capture')
                 except ValueError:
                     pass
-                assert list(reader.read_records(damaged, recover=True)) == list(reader.read_records(output))
-            inspected = subprocess.run([sys.executable, reader_path, str(output)],
+                assert list(reader.read_records(damaged, recover=True)) == records
+            inspected = subprocess.run([sys.executable, reader_path, *map(str, files)],
                                        capture_output=True, text=True, timeout=5)
             assert inspected.returncode == 0, inspected
             assert [json.loads(line)['data'] for line in inspected.stdout.splitlines()] == [
-                record['data'] for record in reader.read_records(output)]
+                record['data'] for record in records]
         print(f'{case}: passed')
 
 
@@ -234,13 +244,13 @@ def check_unconnected_runtime_limit(client, root):
             listener.bind(('127.0.0.1', 0))
             listener.listen(1)
             port = listener.getsockname()[1]
-            output = root / f'limit_{seconds}.txt'
+            output = root / f'limit_{seconds}'
             config = root / f'limit_{seconds}.json'
             config.write_text(json.dumps({
                 'app_control': {'exit_after_sec': seconds, 'health_check_period_msec': 0},
                 'md_subscriber': {'connection': {'endpoint': f'wss://127.0.0.1:{port}/feed'},
                                   'subscription': {'symbols': ['BTC-USDT']}},
-                'md_sink': {'md_logger': {'file': str(output)}},
+                'md_sink': {'md_logger': {'store': {'folder_prefix': str(output)}}},
                 'log': {'level': 'error'}}))
             started = time.monotonic()
             result = subprocess.run([client, '-c', str(config)], capture_output=True, text=True, timeout=5)
@@ -248,7 +258,8 @@ def check_unconnected_runtime_limit(client, root):
             assert result.returncode == 0, result
             assert result.stdout == '' and result.stderr == '', result
             assert elapsed >= seconds, elapsed
-            assert not output.exists(), 'unconnected runtime limit must not create capture data'
+            session, = root.glob(f'{output.name}-*')
+            assert not list(session.iterdir()), 'unconnected runtime limit must not create data files'
     print('unconnected runtime limits: passed')
 
 
@@ -266,7 +277,7 @@ def main():
         config = root / 'check.json'
         side_effect = root / 'must_not_exist'
         minimal = {'md_subscriber': {'subscription': {'symbols': ['BTC-USDT']}}}
-        config.write_text(json.dumps({**minimal, 'md_sink': {'md_logger': {'file': str(side_effect)}},
+        config.write_text(json.dumps({**minimal, 'md_sink': {'md_logger': {'store': {'folder_prefix': str(side_effect)}}},
                                       'log': {'file': {'path': str(root / 'must_not_log')}}}))
         for mode, options in [('full', ['--check-config']), ('view', ['-k', 'view']),
                               ('silent', ['--check-config=silent'])]:
@@ -286,26 +297,27 @@ def main():
                     'symbols': ['ETH-USDT'], 'channels': ['tickers', 'trades', 'books']}, normalized
                 assert normalized['md_subscriber']['connection'] == {
                     'endpoint': 'wss://ws.okx.com/ws/v5/public', 'heartbeat_sec': 20}, normalized
-                assert normalized['md_sink']['md_logger']['file'] == str(side_effect), normalized
+                assert normalized['md_sink']['md_logger']['store']['folder_prefix'] == str(side_effect), normalized
                 assert normalized['md_sink']['md_logger']['flush_records'] == 16384, normalized
                 assert normalized['app_control'] == {
                     'exit_after_sec': None, 'health_check_period_msec': 2000}, normalized
                 assert set(normalized['md_sink']) == {'md_logger'}, normalized
                 assert normalized['log'] == {'level': 'info', 'file': {
                     'path': str(root / 'must_not_log'), 'rotation_size': None}}, normalized
-            assert not side_effect.exists() and not (root / 'must_not_log').exists()
+            assert not list(root.glob('must_not_exist-*')) and not (root / 'must_not_log').exists()
         # --set updates existing JSON paths; materialize defaults before overriding those paths.
         config.write_text(json.dumps(normalized))
         # Component defaults survive partial nested objects, serialization and overrides.
         for writer in [{}, {'flush_ms': 17}, {'flush_ms': None, 'flush_records': None}]:
             nested = root / 'writer_defaults.json'
-            nested.write_text(json.dumps({**minimal, 'md_sink': {'md_logger': {'file': str(side_effect), **writer}}}))
+            nested.write_text(json.dumps({**minimal, 'md_sink': {'md_logger': {'store': {'folder_prefix': str(side_effect)}, **writer}}}))
             checked = subprocess.run([args.client, '-c', str(nested), '--check-config=view'],
                                      capture_output=True, text=True, timeout=5)
             assert checked.returncode == 0 and checked.stderr == '', checked
             normalized = json.loads(checked.stdout)
             assert normalized['md_sink']['md_logger'] == {
-                'file': str(side_effect), 'flush_records': 16384,
+                'store': {'folder_prefix': str(side_effect), 'metafile': 'manifest.json', 'datafile_prefix': '', 'compression': True},
+                'flush_records': 16384,
                 'flush_ms': writer.get('flush_ms') or 2000}, normalized
             assert normalized['log'] == {'level': 'info', 'file': None}, normalized
             nested.write_text(checked.stdout)
@@ -320,7 +332,7 @@ def main():
         for control in [{}, {'health_check_period_msec': None}, {'health_check_period_msec': 0},
                         {'health_check_period_msec': 25}, {'health_check_period_msec': 60000}]:
             nested = root / 'control_defaults.json'
-            nested.write_text(json.dumps({**minimal, 'md_sink': {'md_logger': {'file': str(side_effect)}},
+            nested.write_text(json.dumps({**minimal, 'md_sink': {'md_logger': {'store': {'folder_prefix': str(side_effect)}}},
                                           'app_control': control}))
             checked = subprocess.run([args.client, '-c', str(nested), '--check-config=view'],
                                      capture_output=True, text=True, timeout=5)
@@ -351,11 +363,12 @@ def main():
             assert help_result.returncode == 0 and help_result.stderr == '', help_result
             for detail in ['--config', '--set', '--check-config', '-c', '-k', 'full', 'view', 'silent']:
                 assert detail in help_result.stdout, help_result
-            assert not side_effect.exists()
+            assert not list(root.glob('must_not_exist-*'))
         for document, missing in [({}, 'md_subscriber'), ({'md_subscriber': {}}, 'subscription'),
                                   ({'md_subscriber': {'subscription': {}}}, 'symbols'),
                                   (minimal, 'md_sink'), ({**minimal, 'md_sink': {}}, 'md_logger'),
-                                  ({**minimal, 'md_sink': {'md_logger': {}}}, 'file')]:
+                                  ({**minimal, 'md_sink': {'md_logger': {}}}, 'store'),
+                                  ({**minimal, 'md_sink': {'md_logger': {'store': {}}}}, 'folder_prefix')]:
             required = root / 'missing_required.json'
             required.write_text(json.dumps(document))
             rejected = subprocess.run([args.client, '-c', str(required), '-k'],
@@ -373,7 +386,7 @@ def main():
             '/md_sink/md_logger/flush_records=1.5', '/md_sink/md_logger/flush_records=true',
             '/md_sink/md_logger/flush_ms=0', '/md_sink/md_logger/flush_ms=-1',
             '/md_sink/md_logger/flush_ms=60001', '/md_sink/md_logger/flush_ms=1.5',
-            '/md_sink/md_logger/file=', '/app_control/health_check_period_msec=60001',
+            '/md_sink/md_logger/store/folder_prefix=', '/app_control/health_check_period_msec=60001',
             '/app_control/health_check_period_msec=-1', '/app_control/health_check_period_msec=1.5',
             '/app_control/health_check_period_msec=18446744073709551615',
             '/log/level=unknown', '/log/level=Info', '/log/level=1', '/log/level=true', '/log/file/path=',
@@ -393,15 +406,15 @@ def main():
             assert invalid.returncode != 0 and path in invalid.stderr, invalid
         oversized = root / 'oversized_subscription.json'
         oversized.write_text(json.dumps({'md_subscriber': {'subscription': {'symbols': ['B' * 65536 + '-USDT']}},
-                                         'md_sink': {'md_logger': {'file': str(side_effect)}}}))
+                                         'md_sink': {'md_logger': {'store': {'folder_prefix': str(side_effect)}}}}))
         checked = subprocess.run([args.client, '-c', str(oversized), '--check-config=silent'],
                                  capture_output=True, text=True, timeout=5)
         assert checked.returncode == 0 and checked.stdout == 'OK\n' and checked.stderr == '', checked
-        assert not side_effect.exists()
+        assert not list(root.glob('must_not_exist-*'))
         rejected = subprocess.run([args.client, '-c', str(oversized)],
                                   capture_output=True, text=True, timeout=5)
         assert rejected.returncode != 0 and 'Subscription exceeds 64 KiB' in rejected.stderr, rejected
-        assert not side_effect.exists()
+        assert not list(root.glob('must_not_exist-*'))
         check_unconnected_runtime_limit(args.client, root)
         certificate, key = root / 'cert.pem', root / 'key.pem'
         subprocess.run([args.openssl, 'req', '-x509', '-newkey', 'rsa:2048', '-noenc', '-keyout', str(key),

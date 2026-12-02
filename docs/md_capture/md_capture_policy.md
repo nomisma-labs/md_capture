@@ -5,19 +5,19 @@
 
 One capture run owns one session folder. The `nom::md_session_store` class in `nom.services` creates the folder
 and writes hourly data files. Each exchange defines the record format and how its tools
-process the session. OKX integration is planned.
+process the session.
 
 ## Store configuration
 
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `folder` | `cfg_path` | Required | Session folder prefix, including any parent directories. |
+| `folder_prefix` | `cfg_path` | Required | Session folder prefix, including any parent directories. |
 | `metafile` | `cfg_string` | `"manifest.json"` | Metadata filename inside the session folder. |
-| `datafile` | `cfg_string` | `""` | Optional prefix for hourly data filenames. |
+| `datafile_prefix` | `cfg_string` | `""` | Optional prefix for hourly data filenames. |
 | `compression` | `cfg_bool` | `true` | Stream data through gzip and append `.gz`. |
 
-`metafile` must be a nonempty filename. `datafile` accepts either an empty string or a single filename component. With
-`{"folder": "data/okx-spot"}`, the first two hours of data could look like this.
+`metafile` must be a nonempty filename. `datafile_prefix` accepts either an empty string or a single filename component. With
+`{"folder_prefix": "data/okx-spot"}`, the first two hours of data could look like this.
 
 ```text
 data/okx-spot-20261202-172235-123/
@@ -27,15 +27,17 @@ data/okx-spot-20261202-172235-123/
 
 Both names use UTC. The folder suffix uses the session start at millisecond precision.
 The store claims the directory atomically and advances only the candidate name by one
-millisecond on collision.
+millisecond on collision. If all 100 candidate names are occupied, store construction throws
+`std::filesystem::filesystem_error`.
 
-Each record's receive timestamp in Unix microseconds determines its UTC hour, even when
-the writer processes records from different hours together. Empty hours produce no files.
-With `"datafile": "trades"` and `"compression": false`, the second file above is `trades-20261202-18.dat`.
+The first record opens the file for its UTC receive hour. Batch flushes keep that stream
+open. A record from a later UTC hour closes the active file and opens the next one, even
+within a batch. Closed files are final. Skipped hours produce no files.
+With `"datafile_prefix": "trades"` and `"compression": false`, the second file above is `trades-20261202-18.dat`.
 
-Record each receive timestamp as observed, even when the clock moves
-backward. If it crosses into an earlier hour, append the record to that hour's file. The feed
-validator will normalize backward timestamps in its output and preserve the raw capture.
+If the clock moves backward, the writer appends to the active file and keeps the observed
+timestamp. Reading the files in filename order and the records in line order reproduces
+arrival order. The feed validator can normalize timestamps in its own output.
 
 ## Session metadata and processing
 

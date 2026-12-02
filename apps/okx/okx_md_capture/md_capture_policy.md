@@ -3,8 +3,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-This policy describes planned session output. The current application writes one configured
-file. See the [app README](README.md#market-data-output).
+The OKX app creates one session per run. See the [app README](README.md#market-data-output).
 
 ## One container folder per session
 
@@ -15,7 +14,6 @@ folder even within the same hour. This example shows a gzip-enabled session foll
 ```text
 data/
   okx-spot-20261202-135958-123/
-    manifest.json
     20261202-13.dat.gz
     20261202-14.dat.gz
 ```
@@ -26,9 +24,9 @@ The writer records JSON subscription responses, exchange errors and market updat
 order. Each line contains the receive timestamp in Unix microseconds, a space and the JSON
 object. Literal CR and LF bytes become spaces. The subscriber handles `pong` as a heartbeat.
 
-The filename `YYYYMMDD-HH.dat` uses the same UTC receive timestamp as the record.
-Records on opposite sides of a UTC hour boundary go into separate files even when
-the writer receives them in the same batch. Only hours with records produce files.
+The filename `YYYYMMDD-HH.dat` uses the UTC receive hour of the record that opened the file.
+Rollover moves forward only. For example, after a 14:00 record opens the 14:00 file,
+a subsequent record stamped 13:59 stays in that file with its original timestamp.
 With compression enabled, the writer streams the same records through a Boost.Iostreams gzip
 compressor and uses the `.dat.gz` extension.
 

@@ -61,13 +61,10 @@ ubuntu@3cd950142a39:/workspace/build/dev/config$ cd ..
 ubuntu@3cd950142a39:/workspace/build/dev$ bin/okx_md_capture
 Press CTRL-C after some time
 ## you can see data in the data folder:
-ubuntu@3cd950142a39:/workspace/build/dev$ ls -la data/
-total 856
-drwxr-xr-x  2 ubuntu ubuntu   4096 Nov 12 20:55 .
-drwxr-xr-x 13 ubuntu ubuntu   4096 Nov 12 20:55 ..
--rw-r--r--  1 ubuntu ubuntu 864649 Nov 12 20:56 okx_spot.dat
+ubuntu@3cd950142a39:/workspace/build/dev$ find data -name '*.dat.gz'
+data/okx-spot-20261202-172235-123/20261202-17.dat.gz
 ```
-The docker build is mapped to host folder `md_capture/build/docker` so you can access captured market data directly from you host machine as `md_capture/build/docker/dev/data/okx_spot.dat`
+With this working directory, the capture sessions are visible on the host under `md_capture/build/docker/dev/data/`.
 
 ## License
 

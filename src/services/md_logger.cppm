@@ -8,6 +8,7 @@ export module nom.services:md_logger;
 
 import std;
 import nom.core;
+import :md_session_store;
 
 #if defined(__GNUC__) && !defined(__clang__) && __GNUC__ == 16
 // Load core's existing config-wrapper instantiations before declaring another config.
@@ -29,13 +30,13 @@ export namespace nom
 
     struct md_logger_config
     {
-        cfg_string file{};
+        md_session_store_config store;
         cfg_defaulted<cfg_uint> flush_records{16 * 1024};
         cfg_defaulted<cfg_uint> flush_ms{2000};
 
         std::expected<void, std::string> validate() const;
     };
-    NOM_JCONFIG(md_logger_config, file, flush_records, flush_ms)
+    NOM_JCONFIG(md_logger_config, store, flush_records, flush_ms)
 
     struct md_logger_stats
     {
@@ -54,6 +55,8 @@ export namespace nom
 
         md_logger(const md_logger&) = delete;
         md_logger& operator=(const md_logger&) = delete;
+        md_logger(md_logger&&) = delete;
+        md_logger& operator=(md_logger&&) = delete;
 
         // One serialized producer. Copy payloads before returning; use the pending buffer if the queue is busy.
         bool log(const event::market_data& event);
@@ -62,21 +65,16 @@ export namespace nom
         std::optional<std::string> error() const;
         // Read all counters under the queue mutex.
         md_logger_stats stats() const;
-        const std::string& file() const noexcept;
+        const std::filesystem::path& folder() const noexcept;
 
     private:
-        static constexpr std::size_t max_write_errors = 5;
-        static constexpr std::chrono::milliseconds write_error_timeout{100};
-
         struct message
         {
-            std::int64_t received_us;
+            clock::time_point received_at;
             std::string content;
         };
 
         void move_pending_buffer_to_buffer();
-        int open_file() const;
-        static void write_data(int descriptor, std::span<const char> data);
         void flush();
         void run_queue(std::stop_token stop_token) noexcept;
 
@@ -91,7 +89,8 @@ export namespace nom
         std::vector<message> buffer_;
         std::vector<message> flush_buffer_;
         //...
-        std::vector<char> bytes_;
+        std::optional<md_session_store> store_;
+        const std::filesystem::path folder_;
         std::jthread worker_;
     };
 } // namespace nom

@@ -6,7 +6,7 @@ and symbol discovery. Its sole direct repository dependency is `asio_comm`, whic
 communication and the `nom.core` module / `nom::core` target through `nom_core`.
 `nom.services` provides shared lifecycle nodes and events, `md_sink`, and `md_logger`
 with one serialized producer, a contention
-pending buffer, one writer thread and one configured append-only file. The first app,
+pending buffer and one writer thread. `md_session_store` owns the session folder and hourly files. The first app,
 `okx_md_capture`, captures configured Spot instruments using JSON configuration.
 <!-- repo-description:end -->
 

@@ -92,12 +92,22 @@ namespace
         };
     };
 
-    test_config make_config()
+    struct session_directory
+    {
+        std::filesystem::path path = std::filesystem::temp_directory_path() /
+                                     std::format("nom_capture_test_{}_{}", nom::clock::ts(), std::random_device{}());
+        ~session_directory()
+        {
+            std::filesystem::remove_all(path);
+        }
+    };
+
+    test_config make_config(const session_directory& directory)
     {
         test_config config;
         config.app_control->health_check_period_msec = {0};
-        // Opening an existing directory as a data file fails without modifying it.
-        config.md_sink.md_logger.file = std::filesystem::temp_directory_path().string();
+        config.md_sink.md_logger.store.folder_prefix = (directory.path / "capture").string();
+        config.md_sink.md_logger.store.compression = {false};
         config.md_subscriber.connection->endpoint = {"wss://127.0.0.1:1"};
         config.md_subscriber.subscription.symbols = {"BTC-USDT"};
         return config;
@@ -107,7 +117,8 @@ namespace
 TEST_CASE("Application events reach nodes after the capture sink and subscriber")
 {
     nom::init_logger(nom::main_logger);
-    const auto config = make_config();
+    const session_directory directory;
+    const auto config = make_config(directory);
     nom::relay<test_assembly> app(config);
     app.request(nom::event::app_start{});
     app.request(nom::event::app_health_check{});
@@ -125,10 +136,12 @@ TEST_CASE("Application events reach nodes after the capture sink and subscriber"
 TEST_CASE("A failed sink forwards health checks without generating repeated stops")
 {
     nom::init_logger(nom::main_logger);
-    const auto config = make_config();
+    const session_directory directory;
+    auto config = make_config(directory);
+    config.md_sink.md_logger.store.metafile = {"19700101-00.dat"};
     nom::relay<test_assembly> app(config);
     app.request(nom::event::app_start{});
-    app.respond(nom::event::market_data{nom::clock::now(), R"({"price":"1"})"});
+    app.respond(nom::event::market_data{nom::clock::time_point{}, R"({"price":"1"})"});
     // Draining the writer exposes the storage failure deterministically.
     app.request(nom::event::app_stop{});
     REQUIRE(app.ctx().status() == nom::app_status::failure);
@@ -139,15 +152,11 @@ TEST_CASE("A failed sink forwards health checks without generating repeated stop
     CHECK(app.ctx().status() == nom::app_status::failure);
 }
 
-TEST_CASE("Capture nodes restart and append the WebSocket receive timestamp from each accepted run")
+TEST_CASE("Capture restarts preserve WebSocket receive timestamps in separate sessions")
 {
     nom::init_logger(nom::main_logger);
-    const auto directory =
-        std::filesystem::temp_directory_path() /
-        std::format("nom_capture_restart_{}", std::chrono::steady_clock::now().time_since_epoch().count());
-    const auto path = directory / "capture.txt";
-    auto config = make_config();
-    config.md_sink.md_logger.file = path.string();
+    const session_directory directory;
+    const auto config = make_config(directory);
     {
         nom::relay<test_assembly> app(config);
         okx::md_subscriber<test_assembly>& subscriber = static_cast<test_assembly::body&>(app.ctx());
@@ -173,9 +182,12 @@ TEST_CASE("Capture nodes restart and append the WebSocket receive timestamp from
             CHECK(app.ctx().io.stopped());
         }
     }
-    std::ifstream input(path);
-    const std::string contents{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
-    CHECK(contents == "1 {\"run\":1}\n2 {\"run\":2}\n");
-    std::error_code error;
-    std::filesystem::remove_all(directory, error);
+    std::set<std::string> contents;
+    for (const auto& session : std::filesystem::directory_iterator(directory.path))
+    {
+        std::ifstream input(session.path() / "19700101-00.dat");
+        REQUIRE(input.is_open());
+        contents.emplace(std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{});
+    }
+    CHECK(contents == std::set<std::string>{"1 {\"run\":1}\n", "2 {\"run\":2}\n"});
 }
