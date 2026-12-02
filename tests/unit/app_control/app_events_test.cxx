@@ -62,7 +62,7 @@ namespace
     {
         struct context_mixin
         {
-            nom::network_timestamp received_at{};
+            nom::clock::time_point received_at{};
         };
 
         void on_response(const nom::event::market_data& event)

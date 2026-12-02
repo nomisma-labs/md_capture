@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-02
+
+- Use `nom::clock::time_point` directly for market-data receive times and pin `asio_comm` v0.10.0.
+
 ## [0.5.0] - 2026-12-02
 
 - Record WebSocket receive time in Unix microseconds using the platform clock from `asio_comm` v0.9.0.
