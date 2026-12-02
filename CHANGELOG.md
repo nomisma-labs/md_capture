@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
+- Write capture records to one session folder per run, with forward-only UTC hourly rollover and optional gzip. Configure the destination with `md_sink.md_logger.store.folder_prefix`.
+- Pin `asio_comm` v0.10.1 with shared fatal timer diagnostics.
+
 ## [0.5.1] - 2026-12-02
 
 - Use `nom::clock::time_point` directly for market-data receive times and pin `asio_comm` v0.10.0.
