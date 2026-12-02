@@ -121,13 +121,6 @@ namespace nom
         return config_.file;
     }
 
-    void md_logger::prepare_file()
-    {
-        const auto parent = std::filesystem::path(config_.file).parent_path();
-        if (!parent.empty())
-            std::filesystem::create_directories(parent);
-    }
-
     int md_logger::open_file() const
     {
         for (std::size_t errors = 0;;)
@@ -224,7 +217,14 @@ namespace nom
                 // All filesystem work and serialization run outside the producer lock.
                 if (!file_ready)
                 {
-                    prepare_file();
+                    const auto prepare_folder = [this]()
+                    {
+                        const auto parent = std::filesystem::path(config_.file).parent_path();
+                        if (!parent.empty())
+                            std::filesystem::create_directories(parent);
+                    };
+
+                    prepare_folder();
                     LINFO("Prepare file {} to write", config_.file);
                     file_ready = true;
                 }

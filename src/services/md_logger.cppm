@@ -76,7 +76,6 @@ export namespace nom
         };
 
         void move_pending_buffer_to_buffer();
-        void prepare_file();
         int open_file() const;
         static void write_data(int descriptor, std::span<const char> data);
         void flush();
