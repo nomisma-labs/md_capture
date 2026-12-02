@@ -206,7 +206,7 @@ TEST_CASE_METHOD(logger_fixture, "Destruction requests stop and joins when ordin
     temporary_directory temporary;
     const auto path = temporary.path / "md.log";
     const auto diagnostic_path = temporary.path / "app.log";
-    nom::init_logger(nom::main_logger, nom::log_config{.file = nom::logfile_config{.name = diagnostic_path.string()}});
+    nom::init_logger(nom::main_logger, nom::log_config{.file = nom::logfile_config{.path = diagnostic_path.string()}});
     const nom::md_logger_config config{.file = {path.string()}, .flush_ms = {60000}};
     const auto started = std::chrono::steady_clock::now();
     {

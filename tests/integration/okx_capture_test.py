@@ -90,7 +90,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
             'md_sink': {'md_logger': {'file': str(root / 'unused_output'),
                                       'flush_ms': 60000 if case in ('signal', 'flush_error', 'flush_signal') else 10}}}
         if case in ('capture', 'flush_signal'):
-            settings['log'] = {'file': {'name': str(app_log)}}
+            settings['log'] = {'file': {'path': f'~/{app_log.name}'}}
         config.write_text(json.dumps(settings))
         if case in ('storage_error', 'flush_error'):
             output.mkdir(parents=True)  # An output directory makes open-for-append fail.
@@ -133,7 +133,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
 
         worker = threading.Thread(target=serve, daemon=True)
         worker.start()
-        environment = dict(os.environ, SSL_CERT_FILE=str(certificate), SSL_CERT_DIR=str(root / 'empty'))
+        environment = dict(os.environ, HOME=str(root), SSL_CERT_FILE=str(certificate), SSL_CERT_DIR=str(root / 'empty'))
         # Linux libstdc++ uses CLOCK_MONOTONIC for the WebSocket steady_clock.
         started_us = time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1000
         process = subprocess.Popen([client, '--config', str(config), '--set', '/md_sink/md_logger/file=' + str(output)], env=environment,
@@ -268,7 +268,7 @@ def main():
         side_effect = root / 'must_not_exist'
         minimal = {'md_subscriber': {'subscription': {'symbols': ['BTC-USDT']}}}
         config.write_text(json.dumps({**minimal, 'md_sink': {'md_logger': {'file': str(side_effect)}},
-                                      'log': {'file': {'name': str(root / 'must_not_log')}}}))
+                                      'log': {'file': {'path': str(root / 'must_not_log')}}}))
         for mode, options in [('full', ['--check-config']), ('view', ['-k', 'view']),
                               ('silent', ['--check-config=silent'])]:
             checked = subprocess.run([args.client, '-c', str(config), '--set',
@@ -293,7 +293,7 @@ def main():
                     'exit_after_sec': None, 'health_check_period_msec': 2000}, normalized
                 assert set(normalized['md_sink']) == {'md_logger'}, normalized
                 assert normalized['log'] == {'level': 'info', 'file': {
-                    'name': str(root / 'must_not_log'), 'rotation_size': None}}, normalized
+                    'path': str(root / 'must_not_log'), 'rotation_size': None}}, normalized
             assert not side_effect.exists() and not (root / 'must_not_log').exists()
         # --set updates existing JSON paths; materialize defaults before overriding those paths.
         config.write_text(json.dumps(normalized))
@@ -377,7 +377,7 @@ def main():
             '/md_sink/md_logger/file=', '/app_control/health_check_period_msec=60001',
             '/app_control/health_check_period_msec=-1', '/app_control/health_check_period_msec=1.5',
             '/app_control/health_check_period_msec=18446744073709551615',
-            '/log/level=unknown', '/log/level=Info', '/log/level=1', '/log/level=true', '/log/file/name=',
+            '/log/level=unknown', '/log/level=Info', '/log/level=1', '/log/level=true', '/log/file/path=',
             '/log/file/rotation_size=0', '/log/file/rotation_size=-1', '/app_control/exit_after_sec=86401']
         for override in invalid_overrides:
             invalid = subprocess.run([args.client, '-c', str(config), '--set', override, '--check-config'],
@@ -388,7 +388,7 @@ def main():
                                 '/md_subscriber/connection/heartbeat_sec'),
                                ('/md_sink/md_logger/flush_ms=0', '/md_sink/md_logger:'),
                                ('/app_control/health_check_period_msec=60001', '/app_control/health_check_period_msec'),
-                               ('/log/file/name=', '/log/file/name')]:
+                               ('/log/file/path=', '/log/file/path')]:
             invalid = subprocess.run([args.client, '-c', str(config), '--set', override, '-k'],
                                      capture_output=True, text=True, timeout=5)
             assert invalid.returncode != 0 and path in invalid.stderr, invalid

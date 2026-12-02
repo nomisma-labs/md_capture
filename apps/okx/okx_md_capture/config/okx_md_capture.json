@@ -2,7 +2,7 @@
     "log": {
         "level": "info",
         "file": {
-            "name": "log/okx_md_capture.log"
+            "path": "log/okx_md_capture.log"
         }
     },
     "app_control": {

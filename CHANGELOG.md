@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+- Migrate the OKX operational log setting to `log.file.path` and pin `asio_comm` v0.8.0.
+
 ## [0.3.1] - 2026-12-02
 
 - Pin `asio_comm` v0.7.1 and `nom_core` v0.4.1 to use the path mapping from `json_config`.
