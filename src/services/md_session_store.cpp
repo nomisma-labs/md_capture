@@ -5,6 +5,7 @@ module;
 
 // Keep the fortified snprintf declaration visible to GCC 16 when formatting UTC filenames.
 #include <cstdio>
+#include <json_config/nlohmann_json.h>
 
 module nom.services;
 
@@ -24,8 +25,6 @@ namespace nom
         const auto prefix = std::filesystem::path(folder_prefix.path).filename();
         if (folder_prefix.path.contains('\0') || prefix.empty() || prefix == "." || prefix == "..")
             return std::unexpected("/folder_prefix must end in a session folder prefix");
-        if (!is_filename(*metafile))
-            return std::unexpected("/metafile must be a filename");
         if (!datafile_prefix->empty() && !is_filename(*datafile_prefix))
             return std::unexpected("/datafile_prefix must be empty or a filename prefix");
         return {};
@@ -39,9 +38,25 @@ namespace nom
     }
 
     md_session_store::md_session_store(const md_session_store_config& config, clock::time_point start)
-        : config_(checked(config))
+        : config_(checked(config)), file_index_{{"files", nlohmann::json::array()}}
     {
         create_storage_folder(start);
+        publish_index();
+    }
+
+    md_session_store::~md_session_store() noexcept
+    {
+        if (!output_)
+            return;
+        try
+        {
+            finalize_datafile();
+            publish_index();
+        }
+        catch (...)
+        {
+            // Final publication is best effort. The previous index remains available.
+        }
     }
 
     void md_session_store::create_storage_folder(clock::time_point start)
@@ -59,7 +74,10 @@ namespace nom
             folder_ += std::format("-{:%Y%m%d-%H%M%S}-{:03}", whole_seconds, (stamp - whole_seconds).count());
             std::error_code ec;
             if (std::filesystem::create_directory(folder_, ec))
+            {
+                std::filesystem::create_directory(meta_folder());
                 return;
+            }
             if (ec && ec != std::errc::file_exists)
                 throw std::filesystem::filesystem_error("create MD session folder", folder_, ec);
         }
@@ -69,14 +87,9 @@ namespace nom
             std::make_error_code(std::errc::file_exists));
     }
 
-    std::filesystem::path md_session_store::metafile() const
+    std::filesystem::path md_session_store::meta_folder() const
     {
-        return folder_ / *config_.metafile;
-    }
-
-    std::filesystem::path md_session_store::datafile(clock::time_point received_at) const
-    {
-        return datafile_for_hour(clock::hour_start(received_at));
+        return folder_ / "meta";
     }
 
     std::filesystem::path md_session_store::datafile_for_hour(clock::hour_point hour) const
@@ -100,23 +113,56 @@ namespace nom
         if (!output_ || hour > latest_file_hour_)
         {
             const auto path = datafile_for_hour(hour);
-            if (path == metafile())
-                throw std::invalid_argument("MD data filename conflicts with metafile: " + path.string());
             if (std::filesystem::exists(std::filesystem::symlink_status(path)))
                 throw std::filesystem::filesystem_error(
                     "MD data file already exists", path, std::make_error_code(std::errc::file_exists));
-            flush();
+            finalize_datafile();
             write_fstream next(path);
             next.stream().exceptions(std::ios::failbit | std::ios::badbit);
-            output_ = std::move(next);
+            file_index_.at("files").push_back({{"path", path.filename().string()},
+                                               {"first_record_at", clock::format_utc(received_at)},
+                                               {"last_record_at", nullptr},
+                                               {"record_count", nullptr},
+                                               {"size_bytes", nullptr}});
+            output_.emplace(std::move(next));
             latest_file_hour_ = hour;
+            record_count_ = 0;
+            size_bytes_ = 0;
         }
         output_->stream().write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        last_record_at_ = received_at;
+        size_bytes_ += bytes.size();
+        if (++record_count_ == 1)
+            publish_index();
     }
 
     void md_session_store::flush()
     {
         if (output_)
             output_->stream().flush();
+    }
+
+    void md_session_store::finalize_datafile()
+    {
+        if (!output_)
+            return;
+        flush();
+        output_.reset();
+        auto& file = file_index_.at("files").back();
+        file.at("last_record_at") = clock::format_utc(last_record_at_);
+        file.at("record_count") = record_count_;
+        file.at("size_bytes") = size_bytes_;
+    }
+
+    void md_session_store::publish_index() const
+    {
+        const auto directory = meta_folder();
+        const auto temporary = directory / ".index.tmp";
+        std::ofstream output;
+        output.exceptions(std::ios::failbit | std::ios::badbit);
+        output.open(temporary, std::ios::binary | std::ios::out | std::ios::noreplace);
+        output << file_index_.dump(2) << '\n';
+        output.close();
+        std::filesystem::rename(temporary, directory / "index.json");
     }
 } // namespace nom

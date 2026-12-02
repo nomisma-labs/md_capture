@@ -139,7 +139,8 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
         worker.start()
         environment = dict(os.environ, HOME=str(root), SSL_CERT_FILE=str(certificate), SSL_CERT_DIR=str(root / 'empty'))
         started_us = time.time_ns() // 1000
-        process = subprocess.Popen([client, '--config', str(config), '--set', '/md_sink/md_logger/store/folder_prefix=' + str(prefix)], env=environment,
+        command = [client, '--config', str(config), '--set', '/md_sink/md_logger/store/folder_prefix=' + str(prefix)]
+        process = subprocess.Popen(command, env=environment,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         if case == 'signal':
             assert ready.wait(8)
@@ -171,8 +172,20 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
             assert 'Connected:' in operational_log and 'Capture stopped:' in operational_log, operational_log
             assert 'BTC-USDT' not in operational_log and '"px"' not in operational_log
         session, = prefix.parent.glob('okx-spot-*')
+        metadata = session / 'meta'
+        if case == 'capture':
+            checked = subprocess.run([*command, '--check-config=view'], env=environment, capture_output=True,
+                                     text=True, check=True, timeout=5)
+            saved = json.loads((metadata / 'config.json').read_text())
+            assert saved == json.loads(checked.stdout)
+            assert saved['md_sink']['md_logger']['store']['folder_prefix'] == str(prefix)
+            assert saved['md_subscriber']['subscription'] == settings['md_subscriber']['subscription']
+        index_path = metadata / 'index.json'
+        file_index = json.loads(index_path.read_text())
+        assert set(file_index) == {'files'}
         if case in ('storage_error', 'flush_error'):
-            assert all(item.is_dir() for item in session.iterdir())
+            assert file_index['files'] == []
+            assert all(item.is_dir() for item in session.iterdir() if item != metadata)
             if case == 'flush_error':
                 assert 'Capture finalization failed:' in stdout + stderr, (stdout, stderr)
                 assert 'MD logger failed:' not in stdout + stderr, 'failure must first occur during stop'
@@ -180,16 +193,23 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
                 assert 'MD logger failed:' in stdout + stderr, (stdout, stderr)
             print(f'{case}: passed')
             return
-        files = sorted(session.iterdir())
-        assert files
+        files = [session / entry['path'] for entry in file_index['files']]
+        assert files and files == sorted(path for path in session.iterdir() if path != metadata)
         records = []
-        for path in files:
+        raw_files = []
+        for path, entry in zip(files, file_index['files']):
             batch = list(reader.read_records(path))
             assert batch
             file_hour = batch[0]['received_us'] // 3_600_000_000
             hour = time.strftime('%Y%m%d-%H', time.gmtime(file_hour * 3600))
             assert path.name == hour + ('.dat.gz' if case == 'capture' else '.dat')
             assert all(record['received_us'] // 3_600_000_000 <= file_hour for record in batch)
+            raw_file = gzip.decompress(path.read_bytes()) if path.suffix == '.gz' else path.read_bytes()
+            assert entry['record_count'] == len(batch) and entry['size_bytes'] == len(raw_file)
+            raw_files.append(raw_file)
+            for key, record in [('first_record_at', batch[0]), ('last_record_at', batch[-1])]:
+                seconds, micros = divmod(record['received_us'], 1_000_000)
+                assert entry[key] == time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(seconds)) + f'.{micros:06d}Z'
             records.extend(batch)
         assert all(started_us <= record['received_us'] <= finished_us for record in records)
         received = [record['data'].encode('utf-8') for record in records]
@@ -198,8 +218,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
             assert received[len(payloads):] and all(payload == later_payload for payload in received[len(payloads):])
         else:
             assert received == expected_payloads, (case, received)
-        raw = b''.join(gzip.decompress(path.read_bytes()) if path.suffix == '.gz' else path.read_bytes()
-                       for path in files)
+        raw = b''.join(raw_files)
         assert len(raw.splitlines()) == len(records)
         assert raw.endswith(b'\n') and b'NOMMD' not in raw
         for line in raw.splitlines():
@@ -259,7 +278,14 @@ def check_unconnected_runtime_limit(client, root):
             assert result.stdout == '' and result.stderr == '', result
             assert elapsed >= seconds, elapsed
             session, = root.glob(f'{output.name}-*')
-            assert not list(session.iterdir()), 'unconnected runtime limit must not create data files'
+            metadata, = session.iterdir()
+            assert metadata == session / 'meta'
+            assert {path.name for path in metadata.iterdir()} == {'index.json', 'config.json'}
+            saved = json.loads((metadata / 'config.json').read_text())
+            assert saved['md_subscriber']['subscription'] == {'symbols': ['BTC-USDT'],
+                                                              'channels': ['tickers', 'trades', 'books']}
+            file_index = json.loads((metadata / 'index.json').read_text())
+            assert file_index == {'files': []}
     print('unconnected runtime limits: passed')
 
 
@@ -316,7 +342,7 @@ def main():
             assert checked.returncode == 0 and checked.stderr == '', checked
             normalized = json.loads(checked.stdout)
             assert normalized['md_sink']['md_logger'] == {
-                'store': {'folder_prefix': str(side_effect), 'metafile': 'manifest.json', 'datafile_prefix': '', 'compression': True},
+                'store': {'folder_prefix': str(side_effect), 'datafile_prefix': '', 'compression': True},
                 'flush_records': 16384,
                 'flush_ms': writer.get('flush_ms') or 2000}, normalized
             assert normalized['log'] == {'level': 'info', 'file': None}, normalized

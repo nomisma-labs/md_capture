@@ -32,6 +32,7 @@ export namespace nom
         void on_request(nom::event::app_start event)
         {
             md_logger_.emplace(cfg().md_logger);
+            store_config();
             LINFO("Capture session folder: {}", md_logger_->folder().string());
             relay::pass_request(this, event);
         }
@@ -76,6 +77,19 @@ export namespace nom
         }
 
     private:
+        void store_config() const
+        {
+            const auto& directory = md_logger_->meta_folder();
+            const auto temporary = directory / ".config.tmp";
+            const auto config = nlohmann::json(nom::ctx(this).cfg()).dump(2);
+            std::ofstream output;
+            output.exceptions(std::ios::failbit | std::ios::badbit);
+            output.open(temporary, std::ios::binary | std::ios::out | std::ios::noreplace);
+            output << config << '\n';
+            output.close();
+            std::filesystem::rename(temporary, directory / "config.json");
+        }
+
         const md_sink_config& cfg() const noexcept
         {
             return nom::ctx(this).cfg().md_sink;

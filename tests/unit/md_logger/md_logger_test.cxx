@@ -177,15 +177,22 @@ TEST_CASE_METHOD(logger_fixture, "Logger owns payloads and writes the agreed tex
     CHECK(logger.stats().flushed_bytes == std::string_view(expected).size());
     CHECK(logger.folder().parent_path() == temporary.path);
     CHECK(std::distance(std::filesystem::directory_iterator(path.parent_path()),
-                        std::filesystem::directory_iterator{}) == 1);
+                        std::filesystem::directory_iterator{}) == 2);
 }
 
 TEST_CASE_METHOD(logger_fixture, "An empty run creates a session and destruction drains accepted messages")
 {
     temporary_directory temporary;
     const nom::md_logger_config config{.store = plain_store(temporary), .flush_ms = {60000}};
-    const nom::md_logger empty(config);
-    CHECK(std::filesystem::is_empty(empty.folder()));
+    nom::md_logger empty(config);
+    const auto metadata = empty.folder() / "meta";
+    REQUIRE(empty.meta_folder() == metadata);
+    const auto index_path = metadata / "index.json";
+    const nlohmann::json empty_index{{"files", nlohmann::json::array()}};
+    CHECK(nlohmann::json::parse(contents(index_path)) == empty_index);
+    REQUIRE(empty.stop());
+    CHECK(empty.meta_folder() == metadata);
+    CHECK(nlohmann::json::parse(contents(index_path)) == empty_index);
     std::filesystem::path path;
     {
         nom::md_logger logger(config);
@@ -227,13 +234,17 @@ TEST_CASE_METHOD(logger_fixture, "Destruction requests stop and joins when ordin
     {
         nom::md_logger logger(config);
         path = datafile(logger);
-        REQUIRE(logger.log(event("{}")));
+        REQUIRE(log_to_shared_queue(logger, event("{}")));
+        busy_queue_attempts = 1;
+        REQUIRE(logger.log(event("pending")));
         failed_queue_locks = 1;
     }
     const auto unused_failures = std::exchange(failed_queue_locks, 0);
     CHECK(unused_failures == 0);
     CHECK(std::chrono::steady_clock::now() - started < 3s);
     CHECK(contents(path) == "1234 {}\n");
+    const auto file_index = nlohmann::json::parse(contents(path.parent_path() / "meta" / "index.json"));
+    CHECK(file_index.at("files").at(0).at("record_count") == 1);
     nom::flush_logger(nom::main_logger);
     CHECK(contents(diagnostic_path).find("MD logger cleanup failed; pending data may be lost") != std::string::npos);
     nom::init_logger(nom::main_logger);
@@ -296,9 +307,11 @@ TEST_CASE_METHOD(logger_fixture, "Successive batches use the same open data file
         const auto moved = temporary.path / original.filename();
         std::filesystem::rename(original, moved);
         REQUIRE(log_to_shared_queue(logger, event("second")));
-        REQUIRE(logger.stop());
+        REQUIRE(wait_until([&] { return logger.stats().flushed_messages == 2; }));
         CHECK_FALSE(std::filesystem::exists(original));
-        nom::read_fstream input(moved);
+        std::filesystem::rename(moved, original);
+        REQUIRE(logger.stop());
+        nom::read_fstream input(original);
         const std::string records{std::istreambuf_iterator<char>{input.stream()}, {}};
         CHECK(records == "1234 first\n1234 second\n");
     }
@@ -389,10 +402,18 @@ TEST_CASE_METHOD(logger_fixture, "A colliding hourly file is preserved and repor
     REQUIRE(wait_until([&] { return logger.error().has_value(); }));
     CHECK_FALSE(logger.stop());
     CHECK(logger.error()->find("MD data file already exists") != std::string::npos);
+    const auto file_index = nlohmann::json::parse(contents(folder / "meta" / "index.json"));
+    const auto& files = file_index.at("files");
+    REQUIRE(files.size() == 1);
+    const auto previous_file = folder / "19700101-00.dat.gz";
+    constexpr std::string_view expected = "1234 first\n";
+    CHECK(files.front().at("record_count") == 1);
+    CHECK(files.front().at("last_record_at") == nom::clock::format_utc(nom::clock::from_ts(1234)));
+    CHECK(files.front().at("size_bytes") == expected.size());
     CHECK(logger.folder() == folder);
     CHECK(contents(collision) == "existing data");
-    nom::read_fstream previous(folder / "19700101-00.dat.gz");
-    CHECK(std::string(std::istreambuf_iterator<char>(previous.stream()), {}) == "1234 first\n");
+    nom::read_fstream previous(previous_file);
+    CHECK(std::string(std::istreambuf_iterator<char>(previous.stream()), {}) == expected);
 }
 
 TEST_CASE_METHOD(logger_fixture, "Invalid file and flush settings fail before creating output")
@@ -412,10 +433,8 @@ TEST_CASE_METHOD(logger_fixture, "MD logger exports its JSON config mapping", "[
     const nlohmann::json partial{
         {"store", {{"folder_prefix", "data/capture"}}}, {"flush_records", 8}, {"flush_ms", nullptr}};
     const auto config = partial.get<nom::md_logger_config>();
-    const nlohmann::json expected_store{{"folder_prefix", "data/capture"},
-                                        {"metafile", "manifest.json"},
-                                        {"datafile_prefix", ""},
-                                        {"compression", true}};
+    const nlohmann::json expected_store{
+        {"folder_prefix", "data/capture"}, {"datafile_prefix", ""}, {"compression", true}};
     const nlohmann::json expected{{"store", expected_store}, {"flush_records", 8}, {"flush_ms", 2000}};
     REQUIRE(nlohmann::json(config) == expected);
     REQUIRE(config.validate().has_value());

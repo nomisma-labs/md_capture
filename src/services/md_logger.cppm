@@ -66,6 +66,7 @@ export namespace nom
         // Read all counters under the queue mutex.
         md_logger_stats stats() const;
         const std::filesystem::path& folder() const noexcept;
+        const std::filesystem::path& meta_folder() const noexcept;
 
     private:
         struct message
@@ -91,6 +92,7 @@ export namespace nom
         //...
         std::optional<md_session_store> store_;
         const std::filesystem::path folder_;
+        const std::filesystem::path meta_folder_;
         std::jthread worker_;
     };
 } // namespace nom

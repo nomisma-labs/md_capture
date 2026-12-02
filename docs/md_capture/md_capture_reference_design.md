@@ -5,7 +5,7 @@ AI-generated : finish review
 The doc describes the current state of MD capture for OKX and general approaches which will be applied to all other exchanges.
 
 Please also see:
-1. [MD capture folder policy](md_capture_policy.md) for the session layout and planned metadata
+1. [MD capture folder policy](md_capture_policy.md) for the session layout and index
 2. [Backend processing](backend_processing.md) - clean raw data, separate symbols streams, combine data channels, normalize, reformat, fill in gaps
 3. [Market data services](md_services.md) covers the customer-facing MD directory (by exchange, asset class, symbol, date, granularity, type) and data delivery method.
 
@@ -33,7 +33,7 @@ contains many symbols or channels.
 A separately subscribed stream has its own logger. A connection session identifies a continuous
 subscription; a file period is a storage boundary and does not start or end that session.
 
-The [MD capture folder policy](md_capture_policy.md) defines the session folder and planned metadata. Each exchange owns its data layout and processing. The
+The [MD capture folder policy](md_capture_policy.md) defines the session folder and index. Each exchange owns its data layout and processing. The
 [OKX capture policy](../../apps/okx/okx_md_capture/md_capture_policy.md) describes the first
 application of that policy. Requesters and symbol acquisition remain planned work.
 
@@ -89,7 +89,7 @@ Future package completion must extend these guarantees across all participating 
 
 | Area | Current reference and consequence |
 | --- | --- |
-| Packaging | Each run owns a session folder with hourly files. Manifest generation is planned |
+| Packaging | Each run owns a session folder with an index of its hourly files in write order |
 | Queueing | One serialized producer; unbounded backlog. Batching thresholds are not capacity limits |
 | Idle pending data | Contended records enter a pending buffer, transferred on a later successful enqueue or `stop()`; the flush period alone does not bound their residence time |
 | Storage | The writer flushes each batch and finalizes the active hourly file on rollover or shutdown. Power-loss durability is unverified |

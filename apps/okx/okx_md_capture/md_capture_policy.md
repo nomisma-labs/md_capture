@@ -14,6 +14,9 @@ folder even within the same hour. This example shows a gzip-enabled session foll
 ```text
 data/
   okx-spot-20261202-135958-123/
+    meta/
+      config.json
+      index.json
     20261202-13.dat.gz
     20261202-14.dat.gz
 ```
@@ -30,4 +33,6 @@ a subsequent record stamped 13:59 stays in that file with its original timestamp
 With compression enabled, the writer streams the same records through a Boost.Iostreams gzip
 compressor and uses the `.dat.gz` extension.
 
-All subscribed symbols and channels share the raw hourly stream.
+All subscribed symbols and channels share the same hourly files. Their configured values
+are in `meta/config.json` under `md_subscriber.subscription`. The record count in the index
+includes subscription responses, exchange errors and market updates.

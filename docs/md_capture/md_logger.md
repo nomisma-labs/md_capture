@@ -141,9 +141,11 @@ Binary/SBE data needs a separate recording contract.
 Constructing the logger claims a unique session folder. The writer sends each encoded record
 and its original receive time to `md_session_store`. The store keeps the active file open
 across batches and rolls only when a record's UTC hour advances past the active file's hour.
-An empty run leaves an empty folder. The store opens each hourly file through `nom::write_fstream`.
-Rollover finalizes the previous file. The worker releases the store before it exits, so the last gzip
-file is finalized when `stop()` returns. The logger keeps the session path available through `folder()`.
+An empty run creates an index with an empty file list. The store opens each hourly file through
+`nom::write_fstream`. When the worker exits, it releases the store. Its destructor attempts
+to close the active file and publish its statistics. If this best-effort publication
+fails, the previous index stays in place. Both the store and logger expose `folder()` and
+`meta_folder()`. The logger keeps both paths available after `stop()`.
 
 ## Write failures
 

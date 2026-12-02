@@ -11,6 +11,11 @@ import nom.core;
 
 namespace
 {
+    nlohmann::json read_index(const std::filesystem::path& folder)
+    {
+        return nlohmann::json::parse(std::ifstream(folder / "meta" / "index.json"));
+    }
+
     struct temp_folder
     {
         std::filesystem::path path =
@@ -32,10 +37,7 @@ TEST_CASE("The folder prefix is required and the other store settings have defau
     const nlohmann::json input{{"folder_prefix", "data/okx-spot"}};
     const auto config = input.get<nom::md_session_store_config>();
     REQUIRE(config.validate().has_value());
-    const nlohmann::json expected{{"folder_prefix", "data/okx-spot"},
-                                  {"metafile", "manifest.json"},
-                                  {"datafile_prefix", ""},
-                                  {"compression", true}};
+    const nlohmann::json expected{{"folder_prefix", "data/okx-spot"}, {"datafile_prefix", ""}, {"compression", true}};
     CHECK(nlohmann::json(config) == expected);
     CHECK_THROWS(nlohmann::json::object().get<nom::md_session_store_config>());
     auto invalid = input;
@@ -53,15 +55,16 @@ TEST_CASE("Folder collisions advance the UTC label across midnight without shift
     const nom::md_session_store first(config, start);
     CHECK(first.folder() == temp.path / "data/okx-spot-19701231-235959-999");
     REQUIRE(std::filesystem::is_directory(first.folder()));
-    CHECK(first.metafile() == first.folder() / "manifest.json");
-    CHECK(first.datafile(start) == first.folder() / "19701231-23.dat.gz");
+    CHECK(std::filesystem::is_regular_file(first.folder() / "meta" / "index.json"));
 
     const auto occupied = temp.path / "data/okx-spot-19710101-000000-000";
     REQUIRE(std::ofstream(occupied).is_open());
-    const nom::md_session_store next(config, start);
+    nom::md_session_store next(config, start);
     CHECK(next.folder() == temp.path / "data/okx-spot-19710101-000000-001");
-    CHECK(next.datafile(start + 12us).filename() == "19701231-23.dat.gz");
-    CHECK(next.datafile(start + 13us).filename() == "19710101-00.dat.gz");
+    next.write(start + 12us, "before midnight\n");
+    next.write(start + 13us, "midnight\n");
+    CHECK(std::filesystem::is_regular_file(next.folder() / "19701231-23.dat.gz"));
+    CHECK(std::filesystem::is_regular_file(next.folder() / "19710101-00.dat.gz"));
 }
 
 TEST_CASE("Session folder creation tries at most 100 consecutive millisecond labels")
@@ -78,21 +81,23 @@ TEST_CASE("Session folder creation tries at most 100 consecutive millisecond lab
     CHECK_FALSE(std::filesystem::exists(temp.path / "capture-19700101-000000-100"));
 }
 
-TEST_CASE("A custom metadata filename and a plain prefixed hourly filename stay inside the session")
+TEST_CASE("The index lives under meta and prefixed hourly files live at the session root")
 {
     using namespace std::chrono_literals;
     const temp_folder temp;
-    const nlohmann::json input{{"folder_prefix", (temp.path / "okx-spot").string()},
-                               {"metafile", "index.json"},
-                               {"datafile_prefix", "trades"},
-                               {"compression", false}};
+    const nlohmann::json input{
+        {"folder_prefix", (temp.path / "okx-spot").string()}, {"datafile_prefix", "trades"}, {"compression", false}};
     const auto received_at = nom::clock::parse_utc("2026-12-02 17:22:35.123456Z").value();
     const auto config = input.get<nom::md_session_store_config>();
-    const nom::md_session_store store(config, received_at);
+    nom::md_session_store store(config, received_at);
     CHECK(store.folder().filename() == "okx-spot-20261202-172235-123");
-    CHECK(store.metafile() == store.folder() / "index.json");
-    CHECK(store.datafile(received_at) == store.folder() / "trades-20261202-17.dat");
-    CHECK(store.datafile(received_at + 1h) == store.folder() / "trades-20261202-18.dat");
+    CHECK(store.meta_folder() == store.folder() / "meta");
+    CHECK(read_index(store.folder()).at("files").empty());
+    CHECK_FALSE(std::filesystem::exists(store.folder() / "index.json"));
+    store.write(received_at, "first\n");
+    store.write(received_at + 1h, "second\n");
+    CHECK(std::filesystem::is_regular_file(store.folder() / "trades-20261202-17.dat"));
+    CHECK(std::filesystem::is_regular_file(store.folder() / "trades-20261202-18.dat"));
 }
 
 TEST_CASE("Store settings reject directory components in filenames and empty folder prefixes")
@@ -101,23 +106,17 @@ TEST_CASE("Store settings reject directory components in filenames and empty fol
     nom::md_session_store_config config{.folder_prefix{(temp.path / "okx-spot").string()}};
     for (const auto* invalid : {".", "..", "/elsewhere", "data/feed", "data\\feed"})
     {
-        *config.metafile = invalid;
-        CHECK_FALSE(config.validate().has_value());
-        *config.metafile = "index.json";
         *config.datafile_prefix = invalid;
         CHECK_FALSE(config.validate().has_value());
         config.datafile_prefix->clear();
     }
-    config.metafile->clear();
-    CHECK_FALSE(config.validate().has_value());
-    CHECK_THROWS_AS(nom::md_session_store{config}, std::invalid_argument);
-    CHECK(std::filesystem::is_empty(temp.path));
-    *config.metafile = "index.json";
     for (const auto* invalid : {"", "data/", "data/.", "data/.."})
     {
         config.folder_prefix = std::string(invalid);
         CHECK_FALSE(config.validate().has_value());
+        CHECK_THROWS_AS(nom::md_session_store{config}, std::invalid_argument);
     }
+    CHECK(std::filesystem::is_empty(temp.path));
 }
 
 TEST_CASE("Hourly files advance in arrival order across flushes, clock corrections and idle hours")
@@ -130,6 +129,7 @@ TEST_CASE("Hourly files advance in arrival order across flushes, clock correctio
         const nom::md_session_store_config config{.folder_prefix{(temp.path / "capture").string()},
                                                   .compression{compressed}};
         std::filesystem::path folder;
+        const std::string suffix = compressed ? ".dat.gz" : ".dat";
         {
             nom::md_session_store store(config, boundary - 10min);
             folder = store.folder();
@@ -137,21 +137,52 @@ TEST_CASE("Hourly files advance in arrival order across flushes, clock correctio
             { store.write(received_at, std::format("{} {{}}\n", nom::clock::ts(received_at))); };
             write_record(boundary - 1us);
             write_record(boundary);
+            const auto at_roll = read_index(folder);
+            REQUIRE(at_roll.size() == 1);
+            const auto& files = at_roll.at("files");
+            REQUIRE(files.size() == 2);
+            const auto first_filename = "19700101-01" + suffix;
+            CHECK(files[0] == nlohmann::json{{"path", first_filename},
+                                             {"first_record_at", nom::clock::format_utc(boundary - 1us)},
+                                             {"last_record_at", nom::clock::format_utc(boundary - 1us)},
+                                             {"record_count", 1},
+                                             {"size_bytes", std::string_view("7199999999 {}\n").size()}});
+            CHECK(files[1] == nlohmann::json{{"path", "19700101-02" + suffix},
+                                             {"first_record_at", nom::clock::format_utc(boundary)},
+                                             {"last_record_at", nullptr},
+                                             {"record_count", nullptr},
+                                             {"size_bytes", nullptr}});
+            const auto index_path = folder / "meta" / "index.json";
+            const auto snapshot = index_path.parent_path() / "at-roll.json";
+            std::filesystem::create_hard_link(index_path, snapshot);
             store.flush();
             store.write(boundary + 1h, "");
-            CHECK_FALSE(std::filesystem::exists(store.datafile(boundary + 1h)));
+            CHECK_FALSE(std::filesystem::exists(folder / ("19700101-03" + suffix)));
             write_record(boundary - 2us);
+            store.flush();
+            CHECK(std::filesystem::equivalent(snapshot, index_path));
             write_record(boundary + 2h);
+            CHECK_FALSE(std::filesystem::equivalent(snapshot, index_path));
+            CHECK(nlohmann::json::parse(std::ifstream(snapshot)) == at_roll);
             write_record(boundary + 1h);
             write_record(boundary + 3h);
         }
-
+        const auto final = read_index(folder);
+        CHECK(final.size() == 1);
+        const auto& closed = final.at("files");
+        REQUIRE(closed.size() == 4);
+        CHECK(closed[1].at("last_record_at") == nom::clock::format_utc(boundary - 2us));
+        CHECK(closed[1].at("record_count") == 2);
+        CHECK(closed[2].at("last_record_at") == nom::clock::format_utc(boundary + 1h));
+        CHECK(closed[2].at("record_count") == 2);
+        CHECK(closed[3].at("record_count") == 1);
         const auto read = [](const std::filesystem::path& path)
         {
             nom::read_fstream input(path);
             return std::string(std::istreambuf_iterator<char>(input.stream()), std::istreambuf_iterator<char>());
         };
-        const std::string suffix = compressed ? ".dat.gz" : ".dat";
+        for (const auto& file : closed)
+            CHECK(file.at("size_bytes") == read(folder / file.at("path").get<std::string>()).size());
         CHECK(read(folder / ("19700101-01" + suffix)) == "7199999999 {}\n");
         CHECK(read(folder / ("19700101-02" + suffix)) == "7200000000 {}\n7199999998 {}\n");
         CHECK_FALSE(std::filesystem::exists(folder / ("19700101-03" + suffix)));
@@ -160,14 +191,35 @@ TEST_CASE("Hourly files advance in arrival order across flushes, clock correctio
     }
 }
 
-TEST_CASE("An hourly write cannot overwrite the configured metadata file")
+TEST_CASE("An index publication failure preserves the previous snapshot")
 {
     const temp_folder temp;
-    const nom::md_session_store_config config{.folder_prefix{(temp.path / "capture").string()},
-                                              .metafile{"19700101-00.dat.gz"}};
-    const auto time = nom::clock::time_point{};
-    nom::md_session_store store(config, time);
-    std::ofstream(store.metafile()) << "{}";
-    REQUIRE_THROWS_AS(store.write(time, "record\n"), std::invalid_argument);
-    CHECK(std::filesystem::file_size(store.metafile()) == 2);
+    const nom::md_session_store_config config{.folder_prefix{(temp.path / "capture").string()}};
+    std::filesystem::path folder;
+    nlohmann::json active;
+    {
+        nom::md_session_store store(config);
+        store.write(nom::clock::now(), "record\n");
+        folder = store.folder();
+        active = read_index(folder);
+        REQUIRE(std::filesystem::create_directory(folder / "meta" / ".index.tmp"));
+    }
+    CHECK(read_index(folder) == active);
+}
+
+TEST_CASE("The store finalizes the active file during stack unwinding")
+{
+    const temp_folder temp;
+    const nom::md_session_store_config config{.folder_prefix{(temp.path / "capture").string()}};
+    std::filesystem::path folder;
+    const auto write = [&]
+    {
+        nom::md_session_store store(config);
+        folder = store.folder();
+        store.write(nom::clock::now(), "record\n");
+        throw std::runtime_error("capture interrupted");
+    };
+    REQUIRE_THROWS_AS(write(), std::runtime_error);
+    const auto file_index = read_index(folder);
+    CHECK(file_index.at("files").back().at("record_count") == 1);
 }

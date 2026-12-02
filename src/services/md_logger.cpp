@@ -3,6 +3,7 @@
 
 module;
 
+#include <boost/scope/scope_exit.hpp>
 #include <spd_logger/logging.h>
 
 // Keep C stdio declarations visible before module imports (GCC 16 optimizer workaround).
@@ -33,7 +34,8 @@ namespace nom
     }
 
     md_logger::md_logger(const md_logger_config& config)
-        : config_(checked(config)), store_(std::in_place, config_.store), folder_(store_->folder())
+        : config_(checked(config)), store_(std::in_place, config_.store), folder_(store_->folder()),
+          meta_folder_(store_->meta_folder())
     {
         pending_buffer_.reserve(static_cast<std::size_t>(*config_.flush_records));
         buffer_.reserve(static_cast<std::size_t>(*config_.flush_records));
@@ -125,6 +127,11 @@ namespace nom
         return folder_;
     }
 
+    const std::filesystem::path& md_logger::meta_folder() const noexcept
+    {
+        return meta_folder_;
+    }
+
     void md_logger::flush()
     {
         std::uint64_t bytes = 0;
@@ -156,6 +163,7 @@ namespace nom
     {
         try
         {
+            const boost::scope::scope_exit release_store([this] { store_.reset(); });
             for (;;)
             {
                 {
@@ -181,7 +189,6 @@ namespace nom
             std::lock_guard lock(mutex_);
             failure_ = failure.what();
         }
-        store_.reset();
     }
 
 } // namespace nom

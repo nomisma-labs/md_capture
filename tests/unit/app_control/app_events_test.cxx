@@ -30,6 +30,8 @@ namespace
         }
     };
 
+    NOM_JCONFIG(test_config, app_control, md_sink, md_subscriber)
+
     template <typename Traits> struct trailing_probe
     {
         struct context_mixin
@@ -137,10 +139,12 @@ TEST_CASE("A failed sink forwards health checks without generating repeated stop
 {
     nom::init_logger(nom::main_logger);
     const session_directory directory;
-    auto config = make_config(directory);
-    config.md_sink.md_logger.store.metafile = {"19700101-00.dat"};
+    const auto config = make_config(directory);
     nom::relay<test_assembly> app(config);
     app.request(nom::event::app_start{});
+    const std::filesystem::directory_iterator session(directory.path);
+    REQUIRE(session != std::filesystem::directory_iterator{});
+    REQUIRE(std::filesystem::create_directory(session->path() / "19700101-00.dat"));
     app.respond(nom::event::market_data{nom::clock::time_point{}, R"({"price":"1"})"});
     // Draining the writer exposes the storage failure deterministically.
     app.request(nom::event::app_stop{});

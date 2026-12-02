@@ -41,7 +41,7 @@ app_config
 │       └── channels
 ├── md_sink
 │   └── md_logger
-│       ├── store (folder_prefix, metafile, datafile_prefix, compression)
+│       ├── store (folder_prefix, datafile_prefix, compression)
 │       ├── flush_records
 │       └── flush_ms
 └── app_control
@@ -99,8 +99,9 @@ The sink uses the periodic health checks to detect MD writer failures even durin
 
 ## Market data output
 
-Each run creates a fresh session folder. All subscribed symbols and channels share its
-hourly files. The [OKX capture policy](md_capture_policy.md) describes the layout.
+Each run creates a fresh session folder. Its `meta/index.json` lists the hourly files and each closed
+file's timestamps, record count and uncompressed size in bytes. The [OKX capture policy](md_capture_policy.md)
+describes the layout.
 
 Each record is `<timestamp-microseconds><space><JSON-object><LF>`. The timestamp is the WebSocket's
 receive time in Unix microseconds. Literal CR/LF bytes in a message become
