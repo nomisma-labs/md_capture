@@ -53,8 +53,7 @@ namespace nom
 
     bool md_logger::log(const event::market_data& event)
     {
-        message msg{std::chrono::duration_cast<std::chrono::microseconds>(event.received_at.time_since_epoch()).count(),
-                    std::string(event.payload)};
+        message msg{clock::ts(event.received_at), std::string(event.payload)};
         std::unique_lock lock(mutex_, std::try_to_lock);
         if (lock.owns_lock())
         {

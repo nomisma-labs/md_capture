@@ -108,7 +108,7 @@ channels share this file. Parent directories are created on the first write batc
 contents are retained on restart.
 
 Each record is `<timestamp-microseconds><space><JSON-object><LF>`. The timestamp is the WebSocket's
-steady-clock receive time in microseconds. Literal CR/LF bytes in a message become
+receive time in Unix microseconds. Literal CR/LF bytes in a message become
 spaces; other bytes and JSON escapes remain unchanged. Subscription acknowledgements and
 exchange error responses are recorded alongside market-data messages.
 

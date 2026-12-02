@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+- Record WebSocket receive time in Unix microseconds using the platform clock from `asio_comm` v0.9.0.
+- Add `md_session_store` for unique UTC session folders and hourly plain or gzip files.
+
 ## [0.4.0] - 2026-12-02
 
 - Migrate the OKX operational log setting to `log.file.path` and pin `asio_comm` v0.8.0.

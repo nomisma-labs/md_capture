@@ -25,7 +25,7 @@ nom::init_logger(nom::main_logger);
 const nom::md_logger_config config{.file = {"data/okx_spot.txt"}};
 nom::md_logger logger(config);
 const std::string message = R"({"arg":{"instId":"BTC-USDT"},"data":[]})";
-if (!logger.log({std::chrono::steady_clock::now(), message}))
+if (!logger.log({nom::clock::now(), message}))
     throw std::runtime_error("MD logger is stopped or failed");
 
 // After stopping the producers:
@@ -131,7 +131,7 @@ Each record is:
 <timestamp-microseconds><space><received-data><LF>
 ```
 
-The logger writes the caller's steady-clock receive timestamp in whole microseconds.
+The logger writes the caller's receive timestamp in Unix microseconds.
 Each literal CR or LF in the payload becomes one space. JSON backslash escapes, numeric
 formatting and all other bytes remain unchanged.
 

@@ -131,7 +131,7 @@ namespace
 
     nom::event::market_data event(std::string_view content)
     {
-        return {std::chrono::steady_clock::time_point{1234567ns}, content};
+        return {nom::clock::from_ts(1234), content};
     }
 
     std::string contents(const std::filesystem::path& file)

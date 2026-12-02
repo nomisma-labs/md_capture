@@ -63,7 +63,7 @@ The current text format is:
 <local-receive-timestamp-in-microseconds> <received-JSON-object><LF>
 ```
 
-The WebSocket samples the steady clock when the message read completes.
+The WebSocket samples the platform system clock when the message read completes.
 Each complete application message becomes one record. Literal
 CR/LF bytes in the payload become spaces; existing JSON escapes, field order and number spelling
 remain unchanged. This is not a byte-for-byte archive of multiline payloads or network frames.

@@ -3,44 +3,45 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-This is the planned on-disk layout for Nomisma capture applications. Each run creates a dedicated session
-folder. Every exchange uses the same folder naming rule and launch metadata. Each exchange
-application defines how it stores and processes the market data inside that folder.
+One capture run owns one session folder. The `nom::md_session_store` class in `nom.services` creates the folder
+and writes hourly data files. Each exchange defines the record format and how its tools
+process the session. OKX integration is planned.
+
+## Store configuration
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `folder` | `cfg_path` | Required | Session folder prefix, including any parent directories. |
+| `metafile` | `cfg_string` | `"manifest.json"` | Metadata filename inside the session folder. |
+| `datafile` | `cfg_string` | `""` | Optional prefix for hourly data filenames. |
+| `compression` | `cfg_bool` | `true` | Stream data through gzip and append `.gz`. |
+
+`metafile` must be a nonempty filename. `datafile` accepts either an empty string or a single filename component. With
+`{"folder": "data/okx-spot"}`, the first two hours of data could look like this.
 
 ```text
-<capture root>/
-  <exchange>-YYYYMMDD-HHMMSS-mmm/
-    app.json                     # how the application was launched
-    env.json                     # host and process environment
-    <original config filename>   # effective configuration for this run
-    ...                          # exchange data and files added by processing tools
+data/okx-spot-20261202-172235-123/
+  20261202-17.dat.gz
+  20261202-18.dat.gz
 ```
 
-## Folder creation
+Both names use UTC. The folder suffix uses the session start at millisecond precision.
+The store claims the directory atomically and advances only the candidate name by one
+millisecond on collision.
 
-At startup, take the UTC run-start time to millisecond precision and create the directory
-atomically. If the name already exists, advance the candidate timestamp by one millisecond
-and retry. For example, a collision at `okx-20261201-235959-999` gives the next candidate
-`okx-20261202-000000-000`. Report other creation errors. Each restart creates a fresh folder.
-Record the actual start time in `app.json` even when the folder name advances.
+Each record's receive timestamp in Unix microseconds determines its UTC hour, even when
+the writer processes records from different hours together. Empty hours produce no files.
+With `"datafile": "trades"` and `"compression": false`, the second file above is `trades-20261202-18.dat`.
 
-## Common metadata
+Record each receive timestamp as observed, even when the clock moves
+backward. If it crosses into an earlier hour, append the record to that hour's file. The feed
+validator will normalize backward timestamps in its output and preserve the raw capture.
 
-| File | Shared structure |
-| --- | --- |
-| `app.json` | `started_at` (UTC), `executable`, `arguments` (array), `working_directory`, `config_filename`, `version` (the exact Git tag for the build), and `git_commit`. For an untagged build, use `null` for `version`. |
-| `env.json` | A `host` object for available host, OS, kernel, architecture, CPU, memory and container details, and an `environment` object for process environment variables. |
-| Original config filename | Save the effective configuration after imports and command-line overrides under the input file's basename. Its contents follow the application's configuration schema. |
+## Session metadata and processing
 
-A separate `session.json` for observed subscription start, acknowledgements and termination
-is under consideration. Its inclusion and fields are open.
+The planned manifest is the tools' index of the session. It records the session times and, for
+each logical data stream, its symbols, channels, roll mask and ordered physical files. The
+store exposes the configured manifest path. Human-readable metadata belongs under `meta/`.
+Processing tools can add split streams or validation results and update the manifest.
 
-## Market data
-
-The exchange capture document specifies its data filenames, record format, partitioning,
-compression and processing tools. After capture, tools can add files to the same session folder
-and update existing files there. The exchange policy identifies which files each tool creates
-or updates. Raw observations and launch metadata preserve what the application received and
-how it ran. Derived data and validation findings can be regenerated as tools change.
-
-See the [OKX capture policy](../../apps/okx/okx_md_capture/md_capture_policy.md) for an example.
+See the [OKX capture policy](../../apps/okx/okx_md_capture/md_capture_policy.md).

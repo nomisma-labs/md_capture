@@ -14,23 +14,21 @@ folder even within the same hour. This example shows a gzip-enabled session foll
 
 ```text
 data/
-  okx-20261201-135958-123/
-    app.json
-    env.json
-    okx_md_capture.json
-    20261201-13.dat.gz
-    20261201-14.dat.gz
+  okx-spot-20261202-135958-123/
+    manifest.json
+    20261202-13.dat.gz
+    20261202-14.dat.gz
 ```
 
 ## Raw data and hourly files
 
 The writer records JSON subscription responses, exchange errors and market updates in receive
-order. Each line contains the steady-clock receive timestamp in microseconds, a space and the JSON
+order. Each line contains the receive timestamp in Unix microseconds, a space and the JSON
 object. Literal CR and LF bytes become spaces. The subscriber handles `pong` as a heartbeat.
 
-The UTC receive hour determines the filename `YYYYMMDD-HH.dat`. A record received at
-13:59:59.999999 UTC and one at 14:00:00.000000 UTC go into the 13 and 14 files respectively,
-even when the writer receives them in the same batch. Only hours with records produce files.
+The filename `YYYYMMDD-HH.dat` uses the same UTC receive timestamp as the record.
+Records on opposite sides of a UTC hour boundary go into separate files even when
+the writer receives them in the same batch. Only hours with records produce files.
 With compression enabled, the writer streams the same records through a Boost.Iostreams gzip
 compressor and uses the `.dat.gz` extension.
 

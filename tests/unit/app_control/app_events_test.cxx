@@ -128,7 +128,7 @@ TEST_CASE("A failed sink forwards health checks without generating repeated stop
     const auto config = make_config();
     nom::relay<test_assembly> app(config);
     app.request(nom::event::app_start{});
-    app.respond(nom::event::market_data{std::chrono::steady_clock::now(), R"({"price":"1"})"});
+    app.respond(nom::event::market_data{nom::clock::now(), R"({"price":"1"})"});
     // Draining the writer exposes the storage failure deterministically.
     app.request(nom::event::app_stop{});
     REQUIRE(app.ctx().status() == nom::app_status::failure);
@@ -158,7 +158,7 @@ TEST_CASE("Capture nodes restart and append the WebSocket receive timestamp from
             app.request(nom::event::app_start{});
             app.request(nom::event::app_start{});
             const auto payload = std::format("{{\"run\":{}}}", run);
-            const nom::network_timestamp received_at{std::chrono::microseconds{run} + 567ns};
+            const auto received_at = nom::clock::from_ts(run);
             subscriber(connection, nom::event::ws_data{.ts = received_at, .data = payload});
             CHECK(app.ctx().received_at == received_at);
             app.request(nom::event::app_health_check{});
