@@ -99,5 +99,5 @@ Future package completion must extend these guarantees across all participating 
 | Validation | Local storage and TLS tests exist; sustained production performance, crash behavior and target network-storage guarantees are unproven |
 
 The [MD logger guide](md_logger.md) describes the implementation API. It is separate from this
-design so changes to configuration plumbing, runtime composition or service-layer placement do
+design so changes to configuration plumbing, runtime composition or component-layer placement do
 not redefine the capture contract.

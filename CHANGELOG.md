@@ -6,6 +6,12 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-03
+
+- Pin `asio_comm` v0.10.3 and require `nom_core` v0.7.2 for installed consumers. The capture design identifies the shared runtime code as component-layer code.
+- Store the effective capture configuration and hourly file index under `meta/`. This removes the `metafile` configuration field and the `md_session_store::metafile()` and `datafile()` accessors.
+- Add an offline tool to split a completed OKX capture session by symbol.
+
 ## [0.6.0] - 2026-12-03
 
 - Write capture records to one session folder per run, with forward-only UTC hourly rollover and optional gzip. Configure the destination with `md_sink.md_logger.store.folder_prefix`.
