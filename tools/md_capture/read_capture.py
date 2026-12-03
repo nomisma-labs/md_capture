@@ -20,7 +20,8 @@ def reject_non_json_constant(value):
     raise ValueError(f'non-JSON constant: {value}')
 
 
-def read_records(path, recover=False):
+def read_capture_lines(path, recover=False):
+    """Yield each original line, receive timestamp, payload text and parsed JSON object."""
     open_capture = gzip.open if Path(path).suffix == '.gz' else open
     with open_capture(path, 'rb') as stream:
         while True:
@@ -45,12 +46,17 @@ def read_records(path, recover=False):
                 document = json.loads(text, parse_int=str, parse_float=str, parse_constant=reject_non_json_constant)
                 if not isinstance(document, dict):
                     raise ValueError('record payload must be a JSON object')
-                yield {'received_us': received_us, 'data': text}
+                yield line, received_us, text, document
             except (ValueError, EOFError, gzip.BadGzipFile, zlib.error) as error:
                 if not recover:
                     raise ValueError(f'{path}: byte {offset}: {error}') from error
                 print(f'{path}: recovery stopped at byte {offset}: {error}', file=sys.stderr)
                 return
+
+
+def read_records(path, recover=False):
+    for _, received_us, text, _ in read_capture_lines(path, recover):
+        yield {'received_us': received_us, 'data': text}
 
 
 def main():

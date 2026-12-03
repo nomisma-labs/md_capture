@@ -36,3 +36,15 @@ compressor and uses the `.dat.gz` extension.
 All subscribed symbols and channels share the same hourly files. Their configured values
 are in `meta/config.json` under `md_subscriber.subscription`. The record count in the index
 includes subscription responses, exchange errors and market updates.
+
+## Splitting a completed session
+
+Run `python3 tools/md_capture/okx_symbol_splitter.py SESSION_FOLDER` from the repository root.
+For each indexed source, the tool routes records by `arg.instId` and copies records without
+an instrument to every configured symbol. It creates files only for symbols that receive records.
+For example, ETH-USDT records from `20261202-13.dat.gz` go to `ETH-USDT-20261202-13.dat.gz`.
+Each output retains the source compression, original record bytes and arrival order.
+
+The tool replaces `meta/index.json` with entries containing the symbol, output path and
+per-file statistics, then removes the indexed originals. Rerunning the command finishes
+an interrupted publication. An unconfigured instrument or an open index entry stops the split.

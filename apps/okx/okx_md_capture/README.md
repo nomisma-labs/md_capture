@@ -115,6 +115,9 @@ files to the reader, for example:
 python3 tools/md_capture/read_capture.py data/okx-spot-20261202-172235-123/*.dat.gz
 ```
 
+To replace a completed session's hourly files with per-symbol files, follow the
+[symbol splitter instructions](md_capture_policy.md#splitting-a-completed-session).
+
 See the [MD logger guide](../../../docs/md_capture/md_logger.md) for batching and shutdown.
 
 ## App lifecycle

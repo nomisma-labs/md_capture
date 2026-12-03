@@ -9,4 +9,7 @@ if(nom_build_tests AND TARGET okx_md_capture)
             --client $<TARGET_FILE:okx_md_capture> --openssl ${openssl_executable}
             --reader ${PROJECT_SOURCE_DIR}/tools/md_capture/read_capture.py)
     set_tests_properties(${PROJECT_NAME}_okx_capture PROPERTIES LABELS integration TIMEOUT 60)
+    add_test(NAME ${PROJECT_NAME}_okx_symbol_splitter
+        COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/okx_symbol_splitter_test.py)
+    set_tests_properties(${PROJECT_NAME}_okx_symbol_splitter PROPERTIES LABELS integration)
 endif()
