@@ -1,8 +1,61 @@
 [
     {
         "jcfg": {
-            "name": "dev",
-            "import": "okx_md_capture.json"
+            "name": "base",
+            "import": "okx_md_capture.json",
+            "generate": false
+        }
+    },
+    {
+        "jcfg": {
+            "name": "spot",
+            "extend": "base"
+        },
+        "md_subscriber": {
+            "subscription": {
+                "symbols": [
+                    "BTC-USDT",
+                    "ETH-USDT"
+                ]
+            }
+        },
+        "log": {
+            "file": {
+                "path": "log/okx_md_capture_spot.log"
+            }
+        },
+        "md_sink": {
+            "md_logger": {
+                "store": {
+                    "folder_prefix": "data/okx-spot"
+                }
+            }
+        }
+    },
+    {
+        "jcfg": {
+            "name": "perp",
+            "extend": "base"
+        },
+        "md_subscriber": {
+            "subscription": {
+                "symbols": [
+                    "BTC-USDT-SWAP",
+                    "ETH-USDT-SWAP"
+                ]
+            }
+        },
+        "log": {
+            "file": {
+                "path": "log/okx_md_capture_perp.log"
+            }
+        },
+        "md_sink": {
+            "md_logger": {
+                "store": {
+                    "folder_prefix": "data/okx-perp"
+                }
+            }
         }
     }
 ]

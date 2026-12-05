@@ -76,7 +76,7 @@ int main(int argc, char** argv)
         if (arguments.help)
         {
             std::cout << "Usage: okx_md_capture [options]\n"
-                         "Capture OKX Spot messages using an asynchronous MD "
+                         "Capture OKX public market data using an asynchronous MD "
                          "logger.\n";
             nom::jcfg::print_config_help(std::cout);
             return 0;

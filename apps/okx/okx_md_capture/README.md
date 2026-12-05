@@ -1,6 +1,6 @@
 # OKX market-data capture
 
-`okx_md_capture` captures OKX Spot WebSocket messages through `asio_comm`, composes the app
+`okx_md_capture` captures OKX spot and perpetual futures WebSocket messages through `asio_comm`, composes the app
 with Assembly/relay, loads JSON config with `json_config`, and writes one ordered capture
 stream through `nom::md_logger` from the `nom.services` module. Operational logs contain status and counters, not raw payloads.
 It is the current implementation described by the [MD capture reference design](../../../docs/md_capture/md_capture_reference_design.md).
@@ -13,10 +13,13 @@ From the repository root:
 
 ```bash
 cmake --workflow --preset dev
-build/dev/bin/okx_md_capture --config build/dev/config/okx_md_capture/okx_md_capture.json --check-config
-build/dev/bin/okx_md_capture --config build/dev/config/okx_md_capture/okx_md_capture.json \
+build/dev/bin/okx_md_capture --config build/dev/genconfig/spot/okx_md_capture.json --check-config
+build/dev/bin/okx_md_capture --config build/dev/genconfig/perp/okx_md_capture.json \
     --set /app_control/exit_after_sec=10
 ```
+
+The `dev` build copies the standalone config to `build/dev/config/okx_md_capture/okx_md_capture.json`.
+The [`spot` and `perp` sections](config/okx_md_capture_jcfg.json) inherit from that config and define their own symbols.
 
 ### Bootstrap build and validation
 
@@ -71,7 +74,7 @@ instruments and channels to capture. Param names below are relative to `md_subsc
 | --- | --- | --- |
 | `connection.endpoint` | `wss://ws.okx.com/ws/v5/public` | WebSocket endpoint; must use `wss://`. |
 | `connection.heartbeat_sec` | `20` | Receive-silence period and heartbeat-response timeout, in seconds; 1..29. |
-| `subscription.symbols` | Required | Nonempty list of Spot instrument IDs such as `BTC-USDT`; subscribed in uppercase. Duplicates are rejected after normalization. |
+| `subscription.symbols` | Required | Nonempty list of nonempty OKX instrument IDs. The app subscribes in uppercase and rejects duplicates after normalization. OKX validates each ID. |
 | `subscription.channels` | `["tickers","trades","books"]` | Nonempty subset of `tickers`, `trades` and `books`, without duplicates. |
 
 ### md_sink config
@@ -115,7 +118,7 @@ files to the reader, for example:
 python3 tools/md_capture/read_capture.py data/okx-spot-20261202-172235-123/*.dat.gz
 ```
 
-To replace a completed session's hourly files with per-symbol files, follow the
+To replace a completed spot session's hourly files with per-symbol files, follow the
 [symbol splitter instructions](md_capture_policy.md#splitting-a-completed-session).
 
 See the [MD logger guide](../../../docs/md_capture/md_logger.md) for batching and shutdown.

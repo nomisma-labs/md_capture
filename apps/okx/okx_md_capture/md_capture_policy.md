@@ -1,4 +1,4 @@
-# OKX Spot capture policy
+# OKX capture policy
 
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
@@ -39,7 +39,8 @@ includes subscription responses, exchange errors and market updates.
 
 ## Splitting a completed session
 
-Run `python3 tools/md_capture/okx_symbol_splitter.py SESSION_FOLDER` from the repository root.
+For a spot session, run `python3 apps/okx/okx_symbol_splitter.py SESSION_FOLDER` from the repository root.
+The splitter currently accepts spot instrument IDs only.
 For each indexed source, the tool routes records by `arg.instId` and copies records without
 an instrument to every configured symbol. It creates files only for symbols that receive records.
 For example, ETH-USDT records from `20261202-13.dat.gz` go to `ETH-USDT-20261202-13.dat.gz`.

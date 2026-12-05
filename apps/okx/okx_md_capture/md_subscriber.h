@@ -206,12 +206,9 @@ namespace okx
         std::set<std::string> unique_symbols;
         for (const auto& symbol : symbols)
         {
-            const auto normalized = detail::normalized_symbol(symbol);
-            if (normalized.empty() || normalized.front() == '-' || normalized.back() == '-' ||
-                std::ranges::count(normalized, '-') != 1 ||
-                normalized.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") != std::string::npos)
-                return std::unexpected("/symbols requires Spot identifiers such as BTC-USDT");
-            if (!unique_symbols.insert(normalized).second)
+            if (symbol.empty())
+                return std::unexpected("/symbols contains an empty instrument ID");
+            if (!unique_symbols.insert(detail::normalized_symbol(symbol)).second)
                 return std::unexpected("/symbols contains a duplicate after uppercase normalization");
         }
         std::set<std::string> unique_channels;
