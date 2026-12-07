@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 
-splitter = Path(__file__).resolve().parents[2] / 'tools/md_capture/okx_symbol_splitter.py'
+splitter = Path(__file__).resolve().parents[2] / 'apps/okx/okx_symbol_splitter.py'
 btc = b'3000000 {"arg":{"instId":"BTC-USDT"},"data":[{"px":1.2000}]}\n'
 eth = b'2000000 {"event":"subscribe","arg":{"instId":"ETH-USDT"}}\n'
 notice = '1000000 { "event":"notice", "msg":"café" }\n'.encode()

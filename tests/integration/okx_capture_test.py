@@ -71,7 +71,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
     config = root / f'{case}.json'
     payloads = [b'{"event":"subscribe","arg":{"channel":"trades","instId":"BTC-USDT"}}',
                 b'{"arg":{"instId":"BTC-USDT"},\r\n"data":[{\n"px":"1"}]}',
-                b'{"arg":{"instId":"ETH-USDT"},"data":[{"px":"2"}]}', b'{"note":"backslash \\\\ and escaped newline \\n"}', '{"note":"café"}'.encode()]
+                b'{"arg":{"instId":"BTC-USDT-SWAP"},"data":[{"px":"2"}]}', b'{"note":"backslash \\\\ and escaped newline \\n"}', '{"note":"café"}'.encode()]
     later_payload = b'{"arg":{"instId":"BTC-USDT"},"data":[{"px":"3"}]}'
     expected_payloads = [payload.replace(b'\r', b' ').replace(b'\n', b' ') for payload in payloads]
     errors = []
@@ -85,7 +85,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
         settings = {
             'md_subscriber': {
                 'connection': {'endpoint': f'wss://localhost:{port}/feed', 'heartbeat_sec': 1},
-                'subscription': {'symbols': ['btc-usdt', 'ETH-USDT'], 'channels': ['trades']}},
+                'subscription': {'symbols': ['btc-usdt', 'btc-usdt-swap'], 'channels': ['trades']}},
             'app_control': {'exit_after_sec': 1 if case == 'flush_error' else 3,
                             'health_check_period_msec': 50},
             'md_sink': {'md_logger': {'store': {'folder_prefix': str(root / 'unused_output'), 'compression': case == 'capture'},
@@ -104,7 +104,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
                         assert opcode == 1
                         assert json.loads(subscription) == {'op': 'subscribe', 'args': [
                             {'channel': 'trades', 'instId': 'BTC-USDT'},
-                            {'channel': 'trades', 'instId': 'ETH-USDT'}]}
+                            {'channel': 'trades', 'instId': 'BTC-USDT-SWAP'}]}
                         if case in ('storage_error', 'flush_error'):
                             session, = prefix.parent.glob('okx-spot-*')
                             now = time.time()
@@ -404,7 +404,7 @@ def main():
             '/md_subscriber/subscription/symbols=[]',
             '/md_subscriber/subscription/symbols=null',
             '/md_subscriber/subscription/symbols=["btc-usdt","BTC-USDT"]',
-            '/md_subscriber/subscription/symbols=["café-USDT"]',
+            '/md_subscriber/subscription/symbols=[""]',
             '/md_subscriber/subscription/channels=["invalid"]',
             '/md_subscriber/connection/heartbeat_sec=30',
             '/md_subscriber/connection/endpoint=ws://localhost',

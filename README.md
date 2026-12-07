@@ -11,21 +11,10 @@ information for historical analysis and replay.
 
 | Component | Purpose |
 | --- | --- |
-| [okx_md_capture](apps/okx/okx_md_capture/README.md) | OKX Spot MD capture application with configurable subscriptions and output. |
-| [nom.services](docs/md_capture/app_control.md) | Shared configuration ownership, Asio context, application control, events, capture sink and MD logger. |
-| [md_logger](docs/md_capture/md_logger.md) | Buffered file writer in `nom.services` for received market data and local receive timestamps. |
+| [okx_md_capture](apps/okx/okx_md_capture/README.md) | Captures OKX spot and perpetual futures market data with configurable subscriptions and output. |
 
 See the [documentation index](docs/md_capture/README.md) for the reference design,
 operating guides and improvement plans.
-
-## Dependencies
-
-[`asio_comm`](external/asio_comm/README.md) (`v0.10.3`) is the sole direct repository dependency,
-pinned at `external/asio_comm`. It supplies communication services and brings `nom_core`
-transitively for core facilities, including configuration paths and plain or gzip file streams.
-
-System prerequisites include Boost, OpenSSL development files and CA certificates.
-See the [build guide](docs/kit/build.md#toolchain) for compiler and build-tool requirements.
 
 ## Build
 

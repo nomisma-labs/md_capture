@@ -16,7 +16,7 @@ observations for replay, investigation and reproducible dataset construction. It
 symbols, normalize market events, reconstruct books or remove duplicates while recording.
 
 The expected scope is around **20 different data sources**, with room for future extension. An exchange may provide differnet market data access points for differnet instrument types. Even protocols to deliver market data may differ so **20 different data sources** doesn't mean "20 different exchanges" for this reason.
-The current reference application is OKX Spot.
+The current reference application captures OKX spot and perpetual futures market data.
 
 ## Componnets and their responsibilities
 
@@ -41,7 +41,7 @@ application of that policy. Requesters and symbol acquisition remain planned wor
 
 ```mermaid
 flowchart LR
-    X["OKX Spot"] --> S["Subscriber: forward timestamp and payload"]
+    X["OKX public WebSocket"] --> S["Subscriber: forward timestamp and payload"]
     S --> L["MD logger: buffer records"]
     L --> W["Session store"]
     W --> F["Hourly data files"]

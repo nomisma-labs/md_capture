@@ -16,7 +16,9 @@ import re
 import sys
 from tempfile import TemporaryDirectory
 
-from read_capture import read_capture_lines
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools.md_capture.read_capture import read_capture_lines
 
 
 def configured_symbols(config):

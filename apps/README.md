@@ -1,11 +1,10 @@
 # Capture applications
 
-- [OKX Spot capture](okx/okx_md_capture/README.md): JSON-configured WebSocket capture into a
+- [OKX spot and perpetual futures capture](okx/okx_md_capture/README.md): JSON-configured WebSocket capture into a
   single asynchronous MD logger stream, with local TLS integration tests.
 
 Applications live under `apps/<exchange>/<app>/`, each with its CMake target, README and
-configuration. Providers and subscribers emit raw capture events; the logger does not split
-symbols or interpret market payloads. The first symbol provider is planned.
+configuration. The capture subscriber sends raw messages to the logger.
 Expected coverage is around 20 data sources, with further extension possible; the list above
 shows the current capture implementation.
 

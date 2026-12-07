@@ -7,7 +7,7 @@ communication and the `nom.core` module / `nom::core` target through `nom_core`.
 `nom.services` provides shared lifecycle nodes and events, `md_sink`, and `md_logger`
 with one serialized producer, a contention
 pending buffer and one writer thread. `md_session_store` owns the session folder and hourly files. The first app,
-`okx_md_capture`, captures configured Spot instruments using JSON configuration.
+`okx_md_capture`, captures configured spot and perpetual futures instruments using JSON configuration.
 <!-- repo-description:end -->
 
 Read and follow the rules every Nomisma repo shares: @docs/kit/agents.md
