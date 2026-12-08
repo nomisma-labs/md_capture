@@ -5,7 +5,7 @@ AI-generated : to be reviewed
 Design direction, 8 November 2026. The realtime/backend separation and independent redundant
 captures are agreed directions. The services below are proposed responsibilities, not deployed
 capabilities. See the [MD capture reference design](md_capture_reference_design.md) for the current capture boundary
-and the [MD capture folder policy](md_capture_policy.md) for the session folders consumed by exchange-specific tools.
+and the [MD session storage guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md) for the session folders consumed by exchange-specific tools.
 
 ## Two independently operated systems
 

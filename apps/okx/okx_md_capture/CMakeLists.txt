@@ -3,7 +3,7 @@
 
 nom_app(okx_md_capture IMPORT_STD
     SOURCES main.cpp compiler_workarounds.h md_subscriber.h
-    DEPS nom::app nom::asio_comm nom::core nom::services Boost::headers)
+    DEPS nom::app nom::asio_comm nom::core nom::md Boost::headers)
 
 nom_jcfg_generate(okx_md_capture SOURCE okx_md_capture_jcfg.json BUILD_WITH_APP)
 nom_jcfg_test(okx_md_capture spot)

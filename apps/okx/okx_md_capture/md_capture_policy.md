@@ -9,7 +9,7 @@ The OKX app creates one session per run. See the [app README](README.md#market-d
 
 A disconnect ends the run and the writer drains accepted records. A restart creates a fresh
 folder even within the same hour. This example shows a gzip-enabled session following the
-[shared MD capture policy](../../../docs/md_capture/md_capture_policy.md).
+[shared session storage policy](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md).
 
 ```text
 data/

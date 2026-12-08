@@ -71,14 +71,10 @@ instruments and channels to capture. Param names below are relative to `md_subsc
 
 ### md_sink config
 
-The sink's storage config is grouped under `md_logger`. Param names below are relative
-to `md_sink`.
-
-| Param | Default | Meaning and constraints |
-| --- | --- | --- |
-| `md_logger.store.folder_prefix` | Required | Session folder prefix. Relative paths resolve from the process working directory. See the [store configuration](../../../docs/md_capture/md_capture_policy.md#store-configuration) for compression and filenames. |
-| `md_logger.flush_records` | `16384` | Positive queued-record threshold for waking the writer; a batching trigger, not a buffer capacity limit. |
-| `md_logger.flush_ms` | `2000` | Writer wait for a partially filled shared buffer, in milliseconds; 1..60000. Pending-buffer time and file I/O can add further delay. |
+The OKX application reads the sink configuration from `md_sink.md_logger`. Set
+`store.folder_prefix` to the capture destination. Relative paths resolve from the process
+working directory. See [store configuration](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md#store-configuration) for filenames
+and compression, and [logger configuration](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_logger.md#configuration) for batching settings.
 
 ### app_control config
 
@@ -107,7 +103,7 @@ python3 tools/md_capture/read_capture.py data/okx-spot-20261202-172235-123/*.dat
 To replace a completed spot session's hourly files with per-symbol files, follow the
 [symbol splitter instructions](md_capture_policy.md#splitting-a-completed-session).
 
-See the [MD logger guide](../../../docs/md_capture/md_logger.md) for batching and shutdown.
+See the [MD logger guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_logger.md) for batching and shutdown.
 
 ## App lifecycle
 

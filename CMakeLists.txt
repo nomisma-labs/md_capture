@@ -20,22 +20,18 @@ if(nom_install)
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME})
 endif()
 
-# app supplies the lifecycle components and pins asio_comm and its core dependencies.
-nom_require_submodule(external/app)
-FetchContent_Declare(app SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/app)
-FetchContent_MakeAvailable(app)
+nom_require_submodule(external/md)
+FetchContent_Declare(md SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/md)
+FetchContent_MakeAvailable(md)
 
 # Boost comes from system packages (docs/kit/build.md#dependencies).
 nom_find_boost()
-find_package(Threads REQUIRED)
 
 # Discover Catch2 before any code directory can register an inline test suite.
 if(nom_build_tests)
     enable_testing()
     nom_find_catch2()
 endif()
-
-add_subdirectory(src)
 
 if(nom_build_apps)
     add_subdirectory(apps)

@@ -6,8 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
-- Pin `app` v0.1.0. Import `nom.app` and link `nom::app` for application lifecycle events,
-  `app_control` and `config_owner`. `nom.services` exports the capture sink, logger and session store.
+- Pin `md` v0.1.0 for the capture sink, logger and session store. The `nom.services` module and
+  `nom::services` target have been removed. Consumers use `find_package(md CONFIG REQUIRED)`,
+  link `nom::md` and import `nom.md`.
+- Use `app` v0.1.0 for application lifecycle events, `app_control` and `config_owner` via
+  `nom.app`. The `md` dependency supplies this release.
 
 ## [0.6.1] - 2026-12-03
 

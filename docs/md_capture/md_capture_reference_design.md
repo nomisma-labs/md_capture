@@ -5,7 +5,7 @@ AI-generated : finish review
 The doc describes the current state of MD capture for OKX and general approaches which will be applied to all other exchanges.
 
 Please also see:
-1. [MD capture folder policy](md_capture_policy.md) for the session layout and index
+1. [MD session storage guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md) for the session layout and index
 2. [Backend processing](backend_processing.md) - clean raw data, separate symbols streams, combine data channels, normalize, reformat, fill in gaps
 3. [Market data services](md_services.md) covers the customer-facing MD directory (by exchange, asset class, symbol, date, granularity, type) and data delivery method.
 
@@ -33,7 +33,7 @@ contains many symbols or channels.
 A separately subscribed stream has its own logger. A connection session identifies a continuous
 subscription; a file period is a storage boundary and does not start or end that session.
 
-The [MD capture folder policy](md_capture_policy.md) defines the session folder and index. Each exchange owns its data layout and processing. The
+The [MD session storage guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md) defines the session folder and index. Each exchange owns its data layout and processing. The
 [OKX capture policy](../../apps/okx/okx_md_capture/md_capture_policy.md) describes the first
 application of that policy. Requesters and symbol acquisition remain planned work.
 
@@ -98,6 +98,6 @@ Future package completion must extend these guarantees across all participating 
 | Feed health | No complete readiness, automatic reconnect, gap-accounting or market-data freshness contract yet |
 | Validation | Local storage and TLS tests exist; sustained production performance, crash behavior and target network-storage guarantees are unproven |
 
-The [MD logger guide](md_logger.md) describes the implementation API. It is separate from this
+The [MD logger guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_logger.md) describes the implementation API. It is separate from this
 design so changes to configuration plumbing, runtime composition or component-layer placement do
 not redefine the capture contract.

@@ -2,12 +2,10 @@
 
 <!-- repo-description:begin -->
 `md_capture` is the application repository for production cryptocurrency market-data capture
-and symbol discovery. Its direct repository dependency is `app`, which exports the lifecycle
-nodes and events through `nom.app` and supplies `asio_comm` and `nom_core` transitively.
-`nom.services` provides `md_sink`, `md_logger` and `md_session_store`. The logger uses one
-serialized producer, a contention pending buffer and one writer thread. The store owns the
-session folder and hourly files. `okx_md_capture` captures configured OKX spot and perpetual
-futures instruments using JSON configuration.
+and symbol discovery. Its direct repository dependency is `md`, which exports the sink, logger
+and session store through `nom.md` and supplies `app`, `asio_comm` and `nom_core` transitively.
+`okx_md_capture` configures and assembles these components with the OKX subscriber to capture
+spot and perpetual futures market data.
 <!-- repo-description:end -->
 
 Read and follow the rules every Nomisma repo shares: @docs/kit/agents.md
@@ -21,6 +19,6 @@ Rules for this repo alone follow below.
 - Keep exchange-specific subscription, heartbeat, reconnection, freshness and persistence
   policy in this application layer; transport protocol mechanics belong in `asio_comm`.
 - Keep exchange applications under `apps/<exchange>/<app>/`, with per-app configuration and
-  a README. Extract shared capture code into `src/` when its contract is established.
+  a README. Shared market-data capture components belong in `md`.
 - Relay delivery is synchronous. Borrowed transport payloads must be consumed within their
   callback or copied into owned storage before deferred processing.
