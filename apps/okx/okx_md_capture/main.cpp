@@ -6,6 +6,7 @@
 #include <json_config/config.h>
 
 import std;
+import nom.asio_comm;
 import nom.core;
 import nom.services;
 

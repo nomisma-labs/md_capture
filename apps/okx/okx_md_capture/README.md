@@ -1,8 +1,7 @@
 # OKX market-data capture
 
-`okx_md_capture` captures OKX spot and perpetual futures WebSocket messages through `asio_comm`, composes the app
-with Assembly/relay, loads JSON config with `json_config`, and writes one ordered capture
-stream through `nom::md_logger` from the `nom.services` module. Operational logs contain status and counters, not raw payloads.
+`okx_md_capture` captures OKX spot and perpetual futures raw market data.
+
 It is the current implementation described by the [MD capture reference design](../../../docs/md_capture/md_capture_reference_design.md).
 
 ## Build and run
@@ -20,13 +19,6 @@ build/dev/bin/okx_md_capture --config build/dev/genconfig/perp/okx_md_capture.js
 
 The `dev` build copies the standalone config to `build/dev/config/okx_md_capture/okx_md_capture.json`.
 The [`spot` and `perp` sections](config/okx_md_capture_jcfg.json) inherit from that config and define their own symbols.
-
-### Bootstrap build and validation
-
-`./bootstrap.sh complete` runs application-control and config-ownership tests, the logger unit
-suite, generated config validation and a local TLS integration test. Coverage includes capture
-output and recovery, heartbeats, transport and storage failures, signals, runtime limits,
-hourly rollover and config defaults/overrides. The `dev` preset skips the TLS integration test.
 
 ## Configuration
 
@@ -142,8 +134,7 @@ status to 1; a recorded failure cannot be replaced by a successful result within
 Startup errors also return exit 1.
 
 Exit status reports application completion. Exchange JSON error messages are stored as received
-and do not themselves change that status. See [Application control](../../../docs/md_capture/app_control.md)
-for the lifecycle state machine.
+and do not themselves change that status. See [Application control](../../../docs/md_capture/app_control.md) for the lifecycle state machine.
 
 ## App assembly/relay
 
@@ -166,10 +157,3 @@ Responses travel upstream: `md_sink` consumes `market_data` for writing, while `
 consumes `app_finished` and `app_failed`. Delivery between nodes is synchronous on the caller's
 thread. The sink copies received data into its private MD logger before returning; file I/O
 runs on the logger's writer thread.
-
-The assembly imports `nom.services` for `app_control`, the application events, `md_logger`,
-[md_sink](../../../src/services/md_sink.cppm),
-[config_owner](../../../src/services/config_owner.cppm), which owns the shared immutable
-config, and [asio_service](../../../src/services/asio_service.cppm), which provides the I/O context.
-`okx::md_subscriber` is local to this application. See
-[Application control](../../../docs/md_capture/app_control.md) for lifecycle events and transitions.

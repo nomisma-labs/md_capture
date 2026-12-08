@@ -4,6 +4,9 @@
 module;
 
 #include <base/util/enum.h>
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/signal_set.hpp>
+#include <boost/system/error_code.hpp>
 #include <json_config/config.h>
 #include <spd_logger/logging.h>
 
@@ -17,7 +20,6 @@ import std;
 import nom.asio_comm;
 import nom.core;
 import :app_events;
-import :asio_service;
 
 export namespace nom
 {
@@ -169,11 +171,11 @@ export namespace nom
         void wait_for_signal()
         {
             signals_.async_wait(
-                [this, generation = run_generation_](const detail::asio_error_code& error, int signal_number)
+                [this, generation = run_generation_](const boost::system::error_code& error, int signal_number)
                 { on_signal(error, signal_number, generation); });
         }
 
-        void on_signal(const detail::asio_error_code& error, int signal_number, std::uint64_t generation)
+        void on_signal(const boost::system::error_code& error, int signal_number, std::uint64_t generation)
         {
             switch (status_)
             {
@@ -258,7 +260,7 @@ export namespace nom
             relay::pass_request(this, nom::event::app_stop{});
         }
 
-        detail::asio_signal_set signals_;
+        boost::asio::signal_set signals_;
         std::optional<nom::timer> exit_timer_;
         std::optional<nom::timer> health_timer_;
         std::uint16_t run_generation_{};

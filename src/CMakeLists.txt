@@ -6,4 +6,4 @@
 add_subdirectory(services)
 
 nom_install_package(TARGETS services
-    DEPENDENCIES "asio_comm 0.10.3" "nom_core 0.7.2" Boost Threads)
+    DEPENDENCIES "asio_comm 0.11.0" "nom_core 0.7.2" Boost Threads)

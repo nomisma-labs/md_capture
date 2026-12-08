@@ -13,7 +13,6 @@ export module nom.services;
 
 export import :app_events;
 export import :config_owner;
-export import :asio_service;
 export import :app_control;
 export import :md_logger;
 export import :md_session_store;
