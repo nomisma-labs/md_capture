@@ -20,10 +20,10 @@ if(nom_install)
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME})
 endif()
 
-# asio_comm supplies communication and the nom::core facade through nom_core.
-nom_require_submodule(external/asio_comm)
-FetchContent_Declare(asio_comm SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/asio_comm)
-FetchContent_MakeAvailable(asio_comm)
+# app supplies the lifecycle components and pins asio_comm and its core dependencies.
+nom_require_submodule(external/app)
+FetchContent_Declare(app SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/app)
+FetchContent_MakeAvailable(app)
 
 # Boost comes from system packages (docs/kit/build.md#dependencies).
 nom_find_boost()

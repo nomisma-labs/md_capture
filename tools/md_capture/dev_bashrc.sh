@@ -6,4 +6,4 @@ if [[ -r ~/.bashrc ]]; then
     source ~/.bashrc
 fi
 
-source /workspace/external/asio_comm/external/nom_core/external/json_config/tools/json_config/config_path.sh
+source /workspace/external/app/external/asio_comm/external/nom_core/external/json_config/tools/json_config/config_path.sh

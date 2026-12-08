@@ -13,7 +13,7 @@ They describe responsibilities and data contracts independently of module placem
 - [Project overview](../../README.md): purpose, key components, dependencies, build and license.
 - [Development and CI](development.md): hosted build checks and the Docker development environment.
 - [MD logger implementation guide](md_logger.md): current API, configuration and failure handling.
-- [Application control](app_control.md): lifecycle state machine, events, signals and transition tables.
+- The `app` repository documents the lifecycle state machine, events, signals and transitions in its [application control guide](https://github.com/nomisma-labs/app/blob/v0.1.0/docs/app/app_control.md).
 - [Applications](../../apps/README.md): current capture applications and their operating guides.
 - [Application-layer plan](https://github.com/nomisma-labs/handbook/blob/master/master-plan/application-layer.md): platform architecture and ownership boundaries.
 - [Shared build documentation](../kit/README.md): build instructions, conventions and recipes.

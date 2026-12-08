@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
 nom_lib(services IMPORT_STD
-    MODULES services.cppm app_events.cppm config_owner.cppm app_control.cppm
-            md_logger.cppm md_session_store.cppm md_sink.cppm
+    MODULES services.cppm md_logger.cppm md_session_store.cppm md_sink.cppm
     SOURCES md_logger.cpp md_session_store.cpp
-    PUBLIC_DEPS nom::asio_comm nom::core Boost::headers
-    PRIVATE_DEPS Threads::Threads)
+    PUBLIC_DEPS nom::app nom::core
+    PRIVATE_DEPS Boost::headers Threads::Threads)

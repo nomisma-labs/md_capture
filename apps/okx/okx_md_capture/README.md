@@ -82,15 +82,9 @@ to `md_sink`.
 
 ### app_control config
 
-This config controls the application's runtime limit and health-check period. Param names
-below are relative to `app_control`.
-
-| Param | Default | Meaning and constraints |
-| --- | --- | --- |
-| `exit_after_sec` | `null` | No runtime limit when absent or null; otherwise 0..86400 seconds from application start, including connection setup. Zero schedules an immediate stop. |
-| `health_check_period_msec` | `2000` | Period between application health checks, in milliseconds; 0..60000. Zero disables checks. |
-
-The sink uses the periodic health checks to detect MD writer failures even during feed silence.
+`app_control.exit_after_sec` limits the whole capture run, including connection setup.
+`app_control.health_check_period_msec` sets how often the sink checks for writer failures during
+feed silence. See the [application control guide](https://github.com/nomisma-labs/app/blob/v0.1.0/docs/app/app_control.md#events-and-signals) for defaults and accepted ranges.
 
 ## Market data output
 
@@ -134,26 +128,10 @@ status to 1; a recorded failure cannot be replaced by a successful result within
 Startup errors also return exit 1.
 
 Exit status reports application completion. Exchange JSON error messages are stored as received
-and do not themselves change that status. See [Application control](../../../docs/md_capture/app_control.md) for the lifecycle state machine.
+and do not themselves change that status. See the [lifecycle state machine](https://github.com/nomisma-labs/app/blob/v0.1.0/docs/app/app_control.md#app-control-state-machine).
 
 ## App assembly/relay
 
-[main.cpp](main.cpp) defines the assembly. Its application nodes form this event pipe:
-
-```mermaid
-flowchart LR
-    control["app_control"]
-    sink["md_sink"]
-    subscriber["md_subscriber"]
-
-    control -->|stop, start, health_check| sink
-    sink -->|stop, start, health_check| subscriber
-    subscriber -->|market_data, finished, failed| sink
-    sink -->|finished, failed| control
-```
-
-Requests (`app_start`, `app_stop`, `app_health_check`) travel downstream, from left to right.
-Responses travel upstream: `md_sink` consumes `market_data` for writing, while `app_control`
-consumes `app_finished` and `app_failed`. Delivery between nodes is synchronous on the caller's
-thread. The sink copies received data into its private MD logger before returning; file I/O
-runs on the logger's writer thread.
+[main.cpp](main.cpp) defines the capture assembly. Delivery between nodes is synchronous on the
+caller's thread. The sink copies received data into its private MD logger before returning.
+File I/O runs on the logger's writer thread. The [OKX event-flow diagram](https://github.com/nomisma-labs/app/blob/v0.1.0/docs/app/app_control.md#example-event-flow-in-okx-market-data-capture) shows the request and response paths.

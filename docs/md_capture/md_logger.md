@@ -59,8 +59,8 @@ joining without copying an error string.
 
 The logger borrows its `md_logger_config`, and its session store borrows the nested `store` config.
 Keep the config unchanged and alive until the logger is destroyed.
-A standalone `md_session_store` likewise requires a config that outlives it. In the OKX assembly, `config_owner`
-owns and validates the application configuration before constructing the nodes, and outlives
+A standalone `md_session_store` likewise requires a config that outlives it. In the OKX assembly,
+`config_owner` from `nom.app` owns and validates the application configuration before constructing the nodes, and outlives
 the sink and its logger. Standalone callers use a named configuration as in the example above.
 The logger also validates its configuration before allocating queue storage or starting its worker.
 

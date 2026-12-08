@@ -7,6 +7,7 @@
 #include "../../../apps/okx/okx_md_capture/md_subscriber.h"
 
 import std;
+import nom.app;
 import nom.asio_comm;
 import nom.core;
 import nom.services;

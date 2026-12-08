@@ -9,8 +9,8 @@ module;
 export module nom.services:md_sink;
 
 import std;
+import nom.app;
 import nom.core;
-import :app_events;
 import :md_logger;
 
 export namespace nom

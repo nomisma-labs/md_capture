@@ -6,6 +6,9 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+- Pin `app` v0.1.0. Import `nom.app` and link `nom::app` for application lifecycle events,
+  `app_control` and `config_owner`. `nom.services` exports the capture sink, logger and session store.
+
 ## [0.6.1] - 2026-12-03
 
 - Pin `asio_comm` v0.10.3 and require `nom_core` v0.7.2 for installed consumers. The capture design identifies the shared runtime code as component-layer code.
