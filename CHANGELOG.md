@@ -6,11 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
-- Pin `md` v0.1.2 for the capture sink, logger and session store. The `nom.services` module and
+- Pin `md` v0.1.3 for the capture sink, logger and session store. The `nom.services` module and
   `nom::services` target have been removed. Consumers use `find_package(md CONFIG REQUIRED)`,
   link `nom::md` and import `nom.md`.
-- Use `app` v0.1.2 for application lifecycle events, `app_control` and `config_owner` via
-  `nom.app`. The `md` dependency supplies this release.
+- Use `app` v0.1.3 for application lifecycle events, `app_control` and `config_owner` via
+  `nom.app`. The `md` dependency supplies this release and `asio_comm` v0.11.3.
 - Use the GCC 16 diagnostic macros from the shared `base/util/compiler_workarounds.h` header.
 
 ## [0.6.1] - 2026-12-03
