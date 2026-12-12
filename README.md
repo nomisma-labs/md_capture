@@ -11,6 +11,10 @@ information for historical analysis and replay.
 
 | Component | Purpose |
 | --- | --- |
+| [coinbase_md_capture](apps/coinbase/coinbase_md_capture/README.md) | Captures Coinbase Exchange spot and Coinbase perpetual market data. |
+| [crypto_com_md_capture](apps/crypto_com/crypto_com_md_capture/README.md) | Captures Crypto.com spot and perpetual swaps. |
+| [deribit_md_capture](apps/deribit/deribit_md_capture/README.md) | Captures Deribit spot and perpetual futures. |
+| [htx_md_capture](apps/htx/htx_md_capture/README.md) | Captures HTX spot and linear perpetual swaps. |
 | [okx_md_capture](apps/okx/okx_md_capture/README.md) | Captures OKX spot and perpetual futures market data with configurable subscriptions and output. |
 
 See the [documentation index](docs/md_capture/README.md) for the reference design,

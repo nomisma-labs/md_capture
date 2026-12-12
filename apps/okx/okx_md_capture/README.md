@@ -128,6 +128,6 @@ and do not themselves change that status. See the [lifecycle state machine](http
 
 ## App assembly/relay
 
-[main.cpp](main.cpp) defines the capture assembly. Delivery between nodes is synchronous on the
+[main.cpp](main.cpp) connects the OKX subscriber to the [capture assembly](../../common/capture_app.h). Delivery between nodes is synchronous on the
 caller's thread. The sink copies received data into its private MD logger before returning.
 File I/O runs on the logger's writer thread. The [OKX event-flow diagram](https://github.com/nomisma-labs/app/blob/v0.1.0/docs/app/app_control.md#example-event-flow-in-okx-market-data-capture) shows the request and response paths.

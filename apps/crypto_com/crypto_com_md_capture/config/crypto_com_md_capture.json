@@ -1,0 +1,33 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/crypto_com_md_capture_spot.log"
+        }
+    },
+    "app_control": {
+        "exit_after_sec": 600,
+        "health_check_period_msec": 2000
+    },
+    "md_subscriber": {
+        "market": "crypto_com_spot",
+        "subscription": {
+            "symbols": [
+                "BTC_USDT",
+                "ETH_USDT"
+            ],
+            "channels": [
+                "ticker",
+                "trade",
+                "depth"
+            ]
+        }
+    },
+    "md_sink": {
+        "md_logger": {
+            "store": {
+                "folder_prefix": "data/crypto_com-spot"
+            }
+        }
+    }
+}

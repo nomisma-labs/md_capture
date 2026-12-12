@@ -1,0 +1,42 @@
+[
+    {
+        "jcfg": {
+            "name": "base",
+            "import": "deribit_md_capture.json",
+            "generate": false
+        }
+    },
+    {
+        "jcfg": {
+            "name": "spot",
+            "extend": "base"
+        }
+    },
+    {
+        "jcfg": {
+            "name": "perp",
+            "extend": "base"
+        },
+        "md_subscriber": {
+            "market": "deribit_perp",
+            "subscription": {
+                "symbols": [
+                    "BTC-PERPETUAL",
+                    "ETH-PERPETUAL"
+                ]
+            }
+        },
+        "log": {
+            "file": {
+                "path": "log/deribit_md_capture_perp.log"
+            }
+        },
+        "md_sink": {
+            "md_logger": {
+                "store": {
+                    "folder_prefix": "data/deribit-perp"
+                }
+            }
+        }
+    }
+]

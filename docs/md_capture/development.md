@@ -23,6 +23,8 @@ cd md_capture
 `dev` runs configuration and unit tests. Use `./bootstrap.sh ci` for the optimized build with
 warnings as errors and integration tests, or `./bootstrap.sh complete` for all tests in Debug.
 
+Building the HTX capture app requires zlib development headers and a linkable zlib library.
+
 ## Docker development
 
 Install Git, Bash and Docker Engine, or Docker Desktop configured for Linux containers.

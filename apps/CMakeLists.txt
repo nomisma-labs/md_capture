@@ -5,4 +5,8 @@
 
 add_subdirectory(sandbox)
 
+add_subdirectory(coinbase)
+add_subdirectory(crypto_com)
+add_subdirectory(deribit)
+add_subdirectory(htx)
 add_subdirectory(okx)

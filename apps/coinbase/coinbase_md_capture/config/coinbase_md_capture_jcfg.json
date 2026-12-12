@@ -1,0 +1,42 @@
+[
+    {
+        "jcfg": {
+            "name": "base",
+            "import": "coinbase_md_capture.json",
+            "generate": false
+        }
+    },
+    {
+        "jcfg": {
+            "name": "spot",
+            "extend": "base"
+        }
+    },
+    {
+        "jcfg": {
+            "name": "perp",
+            "extend": "base"
+        },
+        "md_subscriber": {
+            "market": "coinbase_perp",
+            "subscription": {
+                "symbols": [
+                    "BTC_USDC-PERPETUAL",
+                    "ETH_USDC-PERPETUAL"
+                ]
+            }
+        },
+        "log": {
+            "file": {
+                "path": "log/coinbase_md_capture_perp.log"
+            }
+        },
+        "md_sink": {
+            "md_logger": {
+                "store": {
+                    "folder_prefix": "data/coinbase-perp"
+                }
+            }
+        }
+    }
+]

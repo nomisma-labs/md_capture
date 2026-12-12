@@ -2,7 +2,7 @@
 
 AI-generated : finish review
 
-The doc describes the current state of MD capture for OKX and general approaches which will be applied to all other exchanges.
+This document describes the OKX reference implementation. The [capture applications guide](../../apps/README.md) lists the exchanges that use its lifecycle and session format.
 
 Please also see:
 1. [MD session storage guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md) for the session layout and index
