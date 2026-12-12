@@ -5,19 +5,19 @@
 information for historical analysis and replay.
 <!-- repo-description:end -->
 
-[![CI](https://github.com/nomisma-labs/md_capture/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/nomisma-labs/md_capture/actions/workflows/ci.yml)
+[![CI][ci-badge]][ci]
 
 ## Key components
 
 | Component | Purpose |
 | --- | --- |
-| [coinbase_md_capture](apps/coinbase/coinbase_md_capture/README.md) | Captures Coinbase Exchange spot and Coinbase perpetual market data. |
-| [crypto_com_md_capture](apps/crypto_com/crypto_com_md_capture/README.md) | Captures Crypto.com spot and perpetual swaps. |
-| [deribit_md_capture](apps/deribit/deribit_md_capture/README.md) | Captures Deribit spot and perpetual futures. |
-| [htx_md_capture](apps/htx/htx_md_capture/README.md) | Captures HTX spot and linear perpetual swaps. |
-| [okx_md_capture](apps/okx/okx_md_capture/README.md) | Captures OKX spot and perpetual futures market data with configurable subscriptions and output. |
+| [coinbase_md_capture][coinbase] | Captures Coinbase Exchange spot and Coinbase perpetual market data. |
+| [crypto_com_md_capture][crypto-com] | Captures Crypto.com spot and perpetual swaps. |
+| [deribit_md_capture][deribit] | Captures Deribit spot and perpetual futures. |
+| [htx_md_capture][htx] | Captures HTX spot and linear perpetual swaps. |
+| [okx_md_capture][okx] | Captures OKX spot and perpetual futures market data with configurable subscriptions and output. |
 
-See the [documentation index](docs/md_capture/README.md) for the reference design,
+See the [documentation index][md-capture] for the reference design,
 operating guides and improvement plans.
 
 ## Build
@@ -29,7 +29,7 @@ git submodule update --init --recursive
 
 This performs a fresh build, tests and quality checks. For incremental builds and tests,
 use `cmake --workflow --preset dev`. Other presets are described in the
-[Presets section of the build guide](docs/kit/build.md#presets).
+[Presets section of the build guide][presets].
 
 ### Development shell and build in the published container
 
@@ -41,7 +41,7 @@ use `cmake --workflow --preset dev`. Other presets are described in the
 
 The shell stays open after the build. Continue working there and type `exit` when done.
 
-See [Development and CI](docs/md_capture/development.md) for Docker prerequisites,
+See [Development and CI][development] for Docker prerequisites,
 interactive development and the GitHub build checks.
 
 #### Run `okx_md_capture`
@@ -61,7 +61,20 @@ With this working directory, the capture sessions are visible on the host under 
 
 ## License
 
-Project-owned code and documentation use the [Sustainable Use License 1.0](LICENSE)
+Project-owned code and documentation use the [Sustainable Use License 1.0][license]
 and are source available. Copyright belongs to Alexey Tkachenko. The synchronized
 build kit and any MIT exceptions listed in `project_license.json` retain their
-[MIT notice](cmake/kit/LICENSE); dependencies retain their own licenses.
+[MIT notice][mit]; dependencies retain their own licenses.
+
+[ci]: https://github.com/nomisma-labs/md_capture/actions/workflows/ci.yml
+[ci-badge]: https://github.com/nomisma-labs/md_capture/actions/workflows/ci.yml/badge.svg?branch=master
+[coinbase]: apps/coinbase/coinbase_md_capture/README.md
+[crypto-com]: apps/crypto_com/crypto_com_md_capture/README.md
+[deribit]: apps/deribit/deribit_md_capture/README.md
+[htx]: apps/htx/htx_md_capture/README.md
+[okx]: apps/okx/okx_md_capture/README.md
+[md-capture]: docs/md_capture/README.md
+[presets]: docs/kit/build.md#presets
+[development]: docs/md_capture/development.md
+[license]: LICENSE
+[mit]: cmake/kit/LICENSE

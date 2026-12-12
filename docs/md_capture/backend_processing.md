@@ -4,8 +4,8 @@ AI-generated : to be reviewed
 
 Design direction, 8 November 2026. The realtime/backend separation and independent redundant
 captures are agreed directions. The services below are proposed responsibilities, not deployed
-capabilities. See the [MD capture reference design](md_capture_reference_design.md) for the current capture boundary
-and the [MD session storage guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md) for the session folders consumed by exchange-specific tools.
+capabilities. See the [MD capture reference design][capture-design] for the current capture boundary
+and the [MD session storage guide][session-store] for the session folders consumed by exchange-specific tools.
 
 ## Two independently operated systems
 
@@ -111,4 +111,8 @@ sampling points, clock assumptions and aggregation method with the statistic.
 The next backend milestone is a small end-to-end demonstration: archive two independent runs,
 introduce a known gap in one, reconcile a sequence-bearing feed, and expose both the original
 observations and the derived coverage report. Product scope is developed separately in
-[Market data services](md_services.md).
+[Market data services][md-services].
+
+[capture-design]: md_capture_reference_design.md
+[session-store]: https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md
+[md-services]: md_services.md

@@ -18,7 +18,7 @@ bin/coinbase_md_capture --config genconfig/spot/coinbase_md_capture.json
 bin/coinbase_md_capture --config genconfig/perp/coinbase_md_capture.json
 ```
 
-Each example runs for 600 seconds and writes an indexed gzip session under `data/coinbase-spot-*` or `data/coinbase-perp-*`. Use `--check-config` to inspect a profile. The [configuration source](config/coinbase_md_capture_jcfg.json) extends the [standalone spot config](config/coinbase_md_capture.json).
+Each example runs for 600 seconds and writes an indexed gzip session under `data/coinbase-spot-*` or `data/coinbase-perp-*`. Use `--check-config` to inspect a profile. The [configuration source][jcfg] extends the [standalone spot config][config].
 
 ## Discover and split
 
@@ -29,6 +29,12 @@ python3 apps/coinbase/coinbase_instruments.py spot
 python3 apps/coinbase/coinbase_symbol_splitter.py "$session"
 ```
 
-Spot writes the Exchange `/products` array, excluding delisted products. The perpetual catalog retains JSON-RPC `result` rows with `kind=future` and `settlement_period=perpetual`. Spot records carry `product_id`. Perpetual notifications carry the instrument in `params.channel`. The [capture applications guide](../../README.md) describes session-wide records, file replacement, and replay.
+Spot writes the Exchange `/products` array, excluding delisted products. The perpetual catalog retains JSON-RPC `result` rows with `kind=future` and `settlement_period=perpetual`. Spot records carry `product_id`. Perpetual notifications carry the instrument in `params.channel`. The [capture applications guide][apps] describes session-wide records, file replacement, and replay.
 
-[Coinbase Exchange channels](https://docs.cdp.coinbase.com/exchange/websocket-feed/channels) and [Exchange products](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-all-known-trading-pairs).
+[Coinbase Exchange channels][coinbase-exchange-channels] and [Exchange products][exchange-products].
+
+[jcfg]: config/coinbase_md_capture_jcfg.json
+[config]: config/coinbase_md_capture.json
+[apps]: ../../README.md
+[coinbase-exchange-channels]: https://docs.cdp.coinbase.com/exchange/websocket-feed/channels
+[exchange-products]: https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-all-known-trading-pairs

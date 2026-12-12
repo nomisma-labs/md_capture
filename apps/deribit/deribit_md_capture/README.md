@@ -18,7 +18,7 @@ bin/deribit_md_capture --config genconfig/spot/deribit_md_capture.json
 bin/deribit_md_capture --config genconfig/perp/deribit_md_capture.json
 ```
 
-Each example runs for 600 seconds and writes an indexed gzip session under `data/deribit-spot-*` or `data/deribit-perp-*`. Use `--check-config` to inspect a profile. The [configuration source](config/deribit_md_capture_jcfg.json) extends the [standalone spot config](config/deribit_md_capture.json).
+Each example runs for 600 seconds and writes an indexed gzip session under `data/deribit-spot-*` or `data/deribit-perp-*`. Use `--check-config` to inspect a profile. The [configuration source][jcfg] extends the [standalone spot config][config].
 
 ## Discover and split
 
@@ -29,6 +29,12 @@ python3 apps/deribit/deribit_instruments.py spot
 python3 apps/deribit/deribit_symbol_splitter.py "$session"
 ```
 
-The instrument tool requests all currencies with `expired=false`. It retains `kind=spot` for spot and `kind=future` with `settlement_period=perpetual` for perpetuals. Notifications carry the instrument in `params.channel` for book and ticker objects and for batched trades. The [capture applications guide](../../README.md) describes session-wide records, file replacement, and replay.
+The instrument tool requests all currencies with `expired=false`. It retains `kind=spot` for spot and `kind=future` with `settlement_period=perpetual` for perpetuals. Notifications carry the instrument in `params.channel` for book and ticker objects and for batched trades. The [capture applications guide][apps] describes session-wide records, file replacement, and replay.
 
-[Deribit public subscriptions](https://docs.deribit.com/api-reference/subscription-management/public-subscribe) and [instrument catalog](https://docs.deribit.com/api-reference/market-data/public-get_instruments).
+[Deribit public subscriptions][deribit-public-subscriptions] and [instrument catalog][instrument-catalog].
+
+[jcfg]: config/deribit_md_capture_jcfg.json
+[config]: config/deribit_md_capture.json
+[apps]: ../../README.md
+[deribit-public-subscriptions]: https://docs.deribit.com/api-reference/subscription-management/public-subscribe
+[instrument-catalog]: https://docs.deribit.com/api-reference/market-data/public-get_instruments

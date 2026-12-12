@@ -18,7 +18,7 @@ bin/crypto_com_md_capture --config genconfig/spot/crypto_com_md_capture.json
 bin/crypto_com_md_capture --config genconfig/perp/crypto_com_md_capture.json
 ```
 
-Each example runs for 600 seconds and writes an indexed gzip session under `data/crypto_com-spot-*` or `data/crypto_com-perp-*`. Use `--check-config` to inspect a profile. The [configuration source](config/crypto_com_md_capture_jcfg.json) extends the [standalone spot config](config/crypto_com_md_capture.json).
+Each example runs for 600 seconds and writes an indexed gzip session under `data/crypto_com-spot-*` or `data/crypto_com-perp-*`. Use `--check-config` to inspect a profile. The [configuration source][jcfg] extends the [standalone spot config][config].
 
 ## Discover and split
 
@@ -29,6 +29,12 @@ python3 apps/crypto_com/crypto_com_instruments.py spot
 python3 apps/crypto_com/crypto_com_symbol_splitter.py "$session"
 ```
 
-The instrument tool selects `CCY_PAIR` or `PERPETUAL_SWAP` from `public/get-instruments` and retains the full instrument records under `result.data`. Updates carry `result.instrument_name`. The splitter can also route a subscription topic such as `book.BTC_USDT.10`, including channel-specific acknowledgements. The [capture applications guide](../../README.md) describes session-wide records, file replacement, and replay.
+The instrument tool selects `CCY_PAIR` or `PERPETUAL_SWAP` from `public/get-instruments` and retains the full instrument records under `result.data`. Updates carry `result.instrument_name`. The splitter can also route a subscription topic such as `book.BTC_USDT.10`, including channel-specific acknowledgements. The [capture applications guide][apps] describes session-wide records, file replacement, and replay.
 
-[Crypto.com market WebSocket API](https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket-single-page/) and [public instrument catalog](https://exchange-developer.crypto.com/exchange/v1/docs/api/rest-single-page/#public-get-instruments).
+[Crypto.com market WebSocket API][crypto-com-ws] and [public instrument catalog][public-instrument-catalog].
+
+[jcfg]: config/crypto_com_md_capture_jcfg.json
+[config]: config/crypto_com_md_capture.json
+[apps]: ../../README.md
+[crypto-com-ws]: https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket-single-page/
+[public-instrument-catalog]: https://exchange-developer.crypto.com/exchange/v1/docs/api/rest-single-page/#public-get-instruments

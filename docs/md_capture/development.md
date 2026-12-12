@@ -1,6 +1,6 @@
 # Development and CI
 
-The [GitHub CI workflow](https://github.com/nomisma-labs/md_capture/actions/workflows/ci.yml)
+The [GitHub CI workflow][ci]
 builds and tests `master`, pull requests and `v*` tags. It can also be run manually.
 The build job uses the `ci` preset, including the local TLS capture integration test.
 The checks job validates Python, license headers, formatting and naming, building the Clang
@@ -12,7 +12,7 @@ it does not require exchange credentials or connect to a live exchange.
 
 ## Native development
 
-Install the [documented toolchain and dependencies](../kit/build.md#toolchain), then:
+Install the [documented toolchain and dependencies][toolchain], then:
 
 ```bash
 git clone --recurse-submodules https://github.com/nomisma-labs/md_capture.git
@@ -76,9 +76,13 @@ Running bootstrap inside the container clears only the selected container build 
 The helper uses `ghcr.io/nomisma-labs/ci:latest`, matching GitHub CI. Each invocation checks
 the registry for updates with `--pull=always` and downloads any changed layers. After an image
 update, use bootstrap for a fresh build. The image is built from
-[cmake_template's Dockerfile](https://github.com/nomisma-labs/cmake_template/blob/master/docker/ci/Dockerfile).
+[cmake_template's Dockerfile][cmake-template-dockerfile].
 It is a Linux `amd64` toolchain image; running it on an ARM host requires Docker's `amd64`
 emulation. Native Linux `amd64` is the validated container platform.
 
 The container supplies development tools. Repository and capture-data access use the mounted
 checkout, so files written outside `build/`, such as `data/`, are also visible on the host.
+
+[ci]: https://github.com/nomisma-labs/md_capture/actions/workflows/ci.yml
+[toolchain]: ../kit/build.md#toolchain
+[cmake-template-dockerfile]: https://github.com/nomisma-labs/cmake_template/blob/master/docker/ci/Dockerfile

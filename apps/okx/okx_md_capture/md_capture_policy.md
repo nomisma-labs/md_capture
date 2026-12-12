@@ -3,13 +3,13 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-The OKX app creates one session per run. See the [app README](README.md#market-data-output).
+The OKX app creates one session per run. See the [app README][market-data-output].
 
 ## One container folder per session
 
 A disconnect ends the run and the writer drains accepted records. A restart creates a fresh
 folder even within the same hour. This example shows a gzip-enabled session following the
-[shared session storage policy](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md).
+[shared session storage policy][shared-session-storage-policy].
 
 ```text
 data/
@@ -49,3 +49,6 @@ Each output retains the source compression, original record bytes and arrival or
 The tool replaces `meta/index.json` with entries containing the symbol, output path and
 per-file statistics, then removes the indexed originals. Rerunning the command finishes
 an interrupted publication. An unconfigured instrument or an open index entry stops the split.
+
+[market-data-output]: README.md#market-data-output
+[shared-session-storage-policy]: https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md

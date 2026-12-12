@@ -4,11 +4,11 @@ AI-generated : to be reviewed
 
 Exploratory proposal, 8 November 2026. The goal is a service whose product is useful, inspectable
 market data. Delivery formats, retention periods, commercial terms and service promises are not
-yet selected. [Backend processing](backend_processing.md) separates this work from realtime capture.
+yet selected. [Backend processing][backend-processing] separates this work from realtime capture.
 
 As a product reference, Tardis documents exchange-native historical replay and normalized
 downloadable datasets. These are useful distinct customer contracts; they do not establish how
-its internal collectors are implemented. [Tardis access methods](https://docs.tardis.dev/api/quickstart).
+its internal collectors are implemented. [Tardis access methods][tardis-access-methods].
 
 ## Product families
 
@@ -73,7 +73,7 @@ Candles should supplement retained tick-level evidence, not replace it by defaul
 Order-book products similarly need snapshot/delta alignment, depth and checksum policy, reset
 rules and explicit invalid intervals. Exchange-supplied quotes, reconstructed quotes and sampled
 book snapshots are different datasets even when their fields look alike. Tardis also documents
-these distinctions among its dataset types. [Dataset semantics](https://docs.tardis.dev/downloadable-csv-files/data-types).
+these distinctions among its dataset types. [Dataset semantics][dataset-semantics].
 
 ## Historical symbol directory
 
@@ -87,7 +87,7 @@ Symbol responses can be captured within packages, while the backend builds a dir
 packages. Derived datasets reference the directory version used to interpret their inputs.
 Unknown historical changes remain unknown. This is a useful product in its own right: Tardis
 provides instrument metadata and explicitly qualifies the completeness of historical changes.
-[Instrument metadata](https://docs.tardis.dev/api/instruments-metadata-api).
+[Instrument metadata][instrument-metadata].
 
 ## Retention and distribution
 
@@ -120,3 +120,8 @@ reliable normalized research data, or a small derived product such as candles. S
 coverage, freshness and retention commitments for that scope; avoid a universal “lossless” claim.
 An operating coverage report and documented limitations are part of the product, not merely
 internal monitoring. These choices can be revisited without changing the core capture boundary.
+
+[backend-processing]: backend_processing.md
+[tardis-access-methods]: https://docs.tardis.dev/api/quickstart
+[dataset-semantics]: https://docs.tardis.dev/downloadable-csv-files/data-types
+[instrument-metadata]: https://docs.tardis.dev/api/instruments-metadata-api

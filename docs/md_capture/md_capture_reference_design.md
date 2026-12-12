@@ -2,12 +2,12 @@
 
 AI-generated : finish review
 
-This document describes the OKX reference implementation. The [capture applications guide](../../apps/README.md) lists the exchanges that use its lifecycle and session format.
+This document describes the OKX reference implementation. The [capture applications guide][apps] lists the exchanges that use its lifecycle and session format.
 
 Please also see:
-1. [MD session storage guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md) for the session layout and index
-2. [Backend processing](backend_processing.md) - clean raw data, separate symbols streams, combine data channels, normalize, reformat, fill in gaps
-3. [Market data services](md_services.md) covers the customer-facing MD directory (by exchange, asset class, symbol, date, granularity, type) and data delivery method.
+1. [MD session storage guide][session-store] for the session layout and index
+2. [Backend processing][backend-processing] - clean raw data, separate symbols streams, combine data channels, normalize, reformat, fill in gaps
+3. [Market data services][md-services] covers the customer-facing MD directory (by exchange, asset class, symbol, date, granularity, type) and data delivery method.
 
 ## Purpose and scope
 
@@ -33,8 +33,8 @@ contains many symbols or channels.
 A separately subscribed stream has its own logger. A connection session identifies a continuous
 subscription; a file period is a storage boundary and does not start or end that session.
 
-The [MD session storage guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md) defines the session folder and index. Each exchange owns its data layout and processing. The
-[OKX capture policy](../../apps/okx/okx_md_capture/md_capture_policy.md) describes the first
+The [MD session storage guide][session-store] defines the session folder and index. Each exchange owns its data layout and processing. The
+[OKX capture policy][md-capture-policy] describes the first
 application of that policy. Requesters and symbol acquisition remain planned work.
 
 ## Current reference flow
@@ -98,6 +98,13 @@ Future package completion must extend these guarantees across all participating 
 | Feed health | No complete readiness, automatic reconnect, gap-accounting or market-data freshness contract yet |
 | Validation | Local storage and TLS tests exist; sustained production performance, crash behavior and target network-storage guarantees are unproven |
 
-The [MD logger guide](https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_logger.md) describes the implementation API. It is separate from this
+The [MD logger guide][md-logger-guide] describes the implementation API. It is separate from this
 design so changes to configuration plumbing, runtime composition or component-layer placement do
 not redefine the capture contract.
+
+[apps]: ../../apps/README.md
+[session-store]: https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_session_store.md
+[backend-processing]: backend_processing.md
+[md-services]: md_services.md
+[md-capture-policy]: ../../apps/okx/okx_md_capture/md_capture_policy.md
+[md-logger-guide]: https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_logger.md

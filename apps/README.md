@@ -2,11 +2,11 @@
 
 | Exchange | Spot and perpetuals | Instrument and splitting tools |
 | --- | --- | --- |
-| Coinbase | [coinbase_md_capture](coinbase/coinbase_md_capture/README.md) | [Instruments](coinbase/coinbase_instruments.py) · [Symbol splitter](coinbase/coinbase_symbol_splitter.py) |
-| Crypto.com | [crypto_com_md_capture](crypto_com/crypto_com_md_capture/README.md) | [Instruments](crypto_com/crypto_com_instruments.py) · [Symbol splitter](crypto_com/crypto_com_symbol_splitter.py) |
-| Deribit | [deribit_md_capture](deribit/deribit_md_capture/README.md) | [Instruments](deribit/deribit_instruments.py) · [Symbol splitter](deribit/deribit_symbol_splitter.py) |
-| HTX | [htx_md_capture](htx/htx_md_capture/README.md) | [Instruments](htx/htx_instruments.py) · [Symbol splitter](htx/htx_symbol_splitter.py) |
-| OKX | [okx_md_capture](okx/okx_md_capture/README.md) | [Instruments](okx/okx_instruments.py) · [Spot symbol splitter](okx/okx_symbol_splitter.py) |
+| Coinbase | [coinbase_md_capture][coinbase] | [Instruments][coinbase-instruments] · [Symbol splitter][coinbase-splitter] |
+| Crypto.com | [crypto_com_md_capture][crypto-com] | [Instruments][crypto-com-instruments] · [Symbol splitter][crypto-com-splitter] |
+| Deribit | [deribit_md_capture][deribit] | [Instruments][deribit-instruments] · [Symbol splitter][deribit-splitter] |
+| HTX | [htx_md_capture][htx] | [Instruments][htx-instruments] · [Symbol splitter][htx-splitter] |
+| OKX | [okx_md_capture][okx] | [Instruments][okx-instruments] · [Spot symbol splitter][okx-splitter] |
 
 Each executable uses the application lifecycle, Asio service and asynchronous MD sink. A run captures one configured market in receive order. Connection and storage failures stop the process. Ctrl-C drains the writer and closes the session index.
 
@@ -20,4 +20,21 @@ Run from `build/release` for paths relative to that directory. Each session cont
 
 Pass the session directory to the exchange's symbol splitter. It replaces the original hourly files with per-symbol files, updates the index and preserves raw record bytes, receive order and compression. Records carrying a symbol go to that instrument. Session-wide messages go to every configured symbol. Index entries count the full uncompressed record bytes. Rerunning the splitter resumes an interrupted publication or leaves a completed split intact.
 
-See the [capture reference design](../docs/md_capture/md_capture_reference_design.md) for the storage and replay contracts.
+See the [capture reference design][capture-design] for the storage and replay contracts.
+
+[coinbase]: coinbase/coinbase_md_capture/README.md
+[coinbase-instruments]: coinbase/coinbase_instruments.py
+[coinbase-splitter]: coinbase/coinbase_symbol_splitter.py
+[crypto-com]: crypto_com/crypto_com_md_capture/README.md
+[crypto-com-instruments]: crypto_com/crypto_com_instruments.py
+[crypto-com-splitter]: crypto_com/crypto_com_symbol_splitter.py
+[deribit]: deribit/deribit_md_capture/README.md
+[deribit-instruments]: deribit/deribit_instruments.py
+[deribit-splitter]: deribit/deribit_symbol_splitter.py
+[htx]: htx/htx_md_capture/README.md
+[htx-instruments]: htx/htx_instruments.py
+[htx-splitter]: htx/htx_symbol_splitter.py
+[okx]: okx/okx_md_capture/README.md
+[okx-instruments]: okx/okx_instruments.py
+[okx-splitter]: okx/okx_symbol_splitter.py
+[capture-design]: ../docs/md_capture/md_capture_reference_design.md

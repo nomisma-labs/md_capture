@@ -1,16 +1,22 @@
 # Changelog
 
-Notable changes to this repo. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and versions follow [Semantic Versioning](https://semver.org); how to release:
-[docs/kit/build.md](docs/kit/build.md#versioning).
+Notable changes to this repo. The format follows [Keep a Changelog][format],
+and versions follow [Semantic Versioning][semver]; how to release:
+[docs/kit/build.md][versioning].
 
 ## [Unreleased]
 
-- Pin `md` v0.1.3 for the capture sink, logger and session store. The `nom.services` module and
+## [0.6.2] - 2026-12-13
+
+- Add capture applications, instrument catalogs and symbol splitters for Coinbase, Crypto.com,
+  Deribit and HTX. Add OKX instrument discovery and dedicated spot and perpetual configurations.
+- Move Markdown link definitions to the end of each document and sync the shared kit from
+  `cmake_template` v0.14.3.
+- Pin `md` v0.1.4 for the capture sink, logger and session store. The `nom.services` module and
   `nom::services` target have been removed. Consumers use `find_package(md CONFIG REQUIRED)`,
   link `nom::md` and import `nom.md`.
-- Use `app` v0.1.3 for application lifecycle events, `app_control` and `config_owner` via
-  `nom.app`. The `md` dependency supplies this release and `asio_comm` v0.11.3.
+- Use `app` v0.1.4 for application lifecycle events, `app_control` and `config_owner` via
+  `nom.app`. The `md` dependency supplies this release and `asio_comm` v0.11.4.
 - Use the GCC 16 diagnostic macros from the shared `base/util/compiler_workarounds.h` header.
 
 ## [0.6.1] - 2026-12-03
@@ -79,3 +85,7 @@ Initial release.
   is `asio_comm v0.6.1`, which supplies `nom.core` through `nom_core v0.3.1`.
 - Sustainable Use License 1.0 for project-owned code and documentation; the shared build kit
   and declared MIT exceptions retain their MIT notices. Installed artifacts include the license.
+
+[format]: https://keepachangelog.com/en/1.1.0/
+[semver]: https://semver.org
+[versioning]: docs/kit/build.md#versioning
