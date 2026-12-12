@@ -11,6 +11,9 @@
     },
     "md_subscriber": {
         "market": "htx_spot",
+        "connection": {
+            "endpoint": "wss://api.huobi.pro/ws"
+        },
         "subscription": {
             "symbols": [
                 "btcusdt",

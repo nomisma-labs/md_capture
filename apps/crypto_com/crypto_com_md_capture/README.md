@@ -9,6 +9,8 @@
 
 The client waits one second after connecting, then subscribes to up to 100 symbol/channel pairs in one request. It echoes each `public/heartbeat` ID in `public/respond-heartbeat`.
 
+Set `md_subscriber.connection.endpoint` to the full `wss://` URL. The spot and perpetual profiles inherit the same URL from the [standalone config][config].
+
 ## Run
 
 Build from the repository root with `cmake --preset release` and `cmake --build --preset release`. From `build/release`, run either generated configuration.
@@ -18,7 +20,7 @@ bin/crypto_com_md_capture --config genconfig/spot/crypto_com_md_capture.json
 bin/crypto_com_md_capture --config genconfig/perp/crypto_com_md_capture.json
 ```
 
-Each example runs for 600 seconds and writes an indexed gzip session under `data/crypto_com-spot-*` or `data/crypto_com-perp-*`. Use `--check-config` to inspect a profile. The [configuration source][jcfg] extends the [standalone spot config][config].
+Each example runs for 600 seconds and writes an indexed gzip session under `data/crypto_com-spot-*` or `data/crypto_com-perp-*`. Use `--check-config` to inspect a profile. The [profile definitions][jcfg] select the instruments and output paths.
 
 ## Discover and split
 

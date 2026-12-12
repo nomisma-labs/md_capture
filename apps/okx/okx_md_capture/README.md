@@ -74,7 +74,7 @@ instruments and channels to capture. Param names below are relative to `md_subsc
 The OKX application reads the sink configuration from `md_sink.md_logger`. Set
 `store.folder_prefix` to the capture destination. Relative paths resolve from the process
 working directory. See [store configuration][store-configuration] for filenames
-and compression, and [logger configuration][logger-configuration] for batching settings.
+and compression, and [logger configuration][logger-configuration] for batching.
 
 ### app_control config
 
@@ -128,8 +128,9 @@ and do not themselves change that status. See the [lifecycle state machine][life
 
 ## App assembly/relay
 
-[main.cpp][main] connects the OKX subscriber to the [capture assembly][capture-app]. Delivery between nodes is synchronous on the
-caller's thread. The sink copies received data into its private MD logger before returning.
+[main.cpp][main] defines the OKX configuration, assembly and relay. The [subscriber][subscriber]
+delivers each message synchronously on the caller's thread. The sink copies the message into
+its private MD logger before returning.
 File I/O runs on the logger's writer thread. The [OKX event-flow diagram][okx-event-flow] shows the request and response paths.
 
 [capture-design]: ../../../docs/md_capture/md_capture_reference_design.md
@@ -145,5 +146,5 @@ File I/O runs on the logger's writer thread. The [OKX event-flow diagram][okx-ev
 [md-logger-guide]: https://github.com/nomisma-labs/md/blob/v0.1.0/docs/md/md_logger.md
 [lifecycle-state-machine]: https://github.com/nomisma-labs/app/blob/v0.1.0/docs/app/app_control.md#app-control-state-machine
 [main]: main.cpp
-[capture-app]: ../../common/capture_app.h
+[subscriber]: md_subscriber.h
 [okx-event-flow]: https://github.com/nomisma-labs/app/blob/v0.1.0/docs/app/app_control.md#example-event-flow-in-okx-market-data-capture

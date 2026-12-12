@@ -9,6 +9,8 @@
 
 The client sends one `public/subscribe` request for up to 500 symbol/channel pairs, verifies the acknowledged channels, and uses WebSocket Ping/Pong to check the connection.
 
+Set `md_subscriber.connection.endpoint` to the full `wss://` URL. The spot and perpetual profiles inherit the same URL from the [standalone config][config].
+
 ## Run
 
 Build from the repository root with `cmake --preset release` and `cmake --build --preset release`. From `build/release`, run either generated configuration.
@@ -18,7 +20,7 @@ bin/deribit_md_capture --config genconfig/spot/deribit_md_capture.json
 bin/deribit_md_capture --config genconfig/perp/deribit_md_capture.json
 ```
 
-Each example runs for 600 seconds and writes an indexed gzip session under `data/deribit-spot-*` or `data/deribit-perp-*`. Use `--check-config` to inspect a profile. The [configuration source][jcfg] extends the [standalone spot config][config].
+Each example runs for 600 seconds and writes an indexed gzip session under `data/deribit-spot-*` or `data/deribit-perp-*`. Use `--check-config` to inspect a profile. The [profile definitions][jcfg] select the instruments and output paths.
 
 ## Discover and split
 

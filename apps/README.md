@@ -8,11 +8,18 @@
 | HTX | [htx_md_capture][htx] | [Instruments][htx-instruments] · [Symbol splitter][htx-splitter] |
 | OKX | [okx_md_capture][okx] | [Instruments][okx-instruments] · [Spot symbol splitter][okx-splitter] |
 
-Each executable uses the application lifecycle, Asio service and asynchronous MD sink. A run captures one configured market in receive order. Connection and storage failures stop the process. Ctrl-C drains the writer and closes the session index.
+Each app defines its top-level configuration, assembly and relay in `main.cpp`. Its `md_subscriber_config.h` defines and validates the connection and subscription config. Its `md_subscriber.h` implements the exchange’s subscription and heartbeat protocol. The apps use the application lifecycle, Asio service and asynchronous MD sink. Connection and storage failures stop the process. Ctrl-C drains the writer and closes the session index.
 
 ## Configuration and output
 
-For Coinbase, Crypto.com, Deribit and HTX, the generated `spot` and `perp` profiles select the market, BTC and ETH instruments, and distinct log and data destinations. `md_subscriber.market` selects the endpoint and wire protocol. Set `md_subscriber.connection.endpoint` to override the URL. Select any of `ticker`, `trade` and `depth` in `md_subscriber.subscription.channels`. The guides above list the corresponding wire channels. OKX uses its native channel names.
+The generated `spot` and `perp` profiles specify a WebSocket URL, BTC and ETH instruments, and distinct log and data destinations. To use another access point, edit `md_subscriber.connection.endpoint` in the profile or override it for one run. From the build directory, preview the effective configuration with
+
+```sh
+bin/coinbase_md_capture --config genconfig/spot/coinbase_md_capture.json \
+    --set /md_subscriber/connection/endpoint=wss://feed.example.org/ws --check-config=view
+```
+
+Coinbase, Crypto.com, Deribit and HTX require an explicit `wss://` endpoint. Their `md_subscriber.market` field identifies the market for subscription rules and session splitting. Coinbase also uses it to choose between the spot and perpetual wire protocols. Select any of `ticker`, `trade` and `depth` in `md_subscriber.subscription.channels`. The guides above list the corresponding wire channels. OKX uses its native channel names.
 
 Run from `build/release` for paths relative to that directory. Each session contains the effective configuration in `meta/config.json`, UTC-hour segments, and `meta/index.json`. Each record contains the receive time in Unix microseconds, a space, the exchange JSON, and a newline. The capture also retains received JSON acknowledgements and application heartbeats. Use `tools/md_capture/read_capture.py` from the repository root to inspect an hourly file.
 

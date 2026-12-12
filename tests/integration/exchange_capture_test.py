@@ -24,6 +24,42 @@ sys.path.insert(0, str(repo))
 from tools.md_capture.read_capture import read_capture_lines
 
 
+def check_profile(root, client, profile, venue, market):
+    config = json.loads(profile.read_bytes())
+    subscriber = config['md_subscriber']
+    name = f'{venue}_{market}'
+    assert subscriber['market'] == name
+    endpoint = subscriber['connection']['endpoint']
+    assert endpoint.startswith('wss://')
+    command = [client, '--config', profile, '--check-config=view']
+    checked = subprocess.run(command, capture_output=True, text=True, check=True, timeout=5)
+    effective = json.loads(checked.stdout)['md_subscriber']
+    assert effective['market'] == name and effective['connection']['endpoint'] == endpoint
+
+    missing = root / 'incomplete.json'
+    no_connection = subscriber.copy()
+    no_connection.pop('connection')
+    for field, incomplete in [('connection', no_connection), ('endpoint', {**subscriber, 'connection': {}})]:
+        missing.write_text(json.dumps({**config, 'md_subscriber': incomplete}))
+        rejected = subprocess.run([client, '--config', missing, '--check-config'],
+                                  capture_output=True, text=True, timeout=5)
+        assert rejected.returncode == 1 and field in rejected.stderr, rejected
+
+    symbol = subscriber['subscription']['symbols'][0]
+    other_market = 'perp' if market == 'spot' else 'spot'
+    for override in [
+        'connection/endpoint=https://localhost/feed',
+        'connection/endpoint=wss:///feed',
+        'market=unknown',
+        f'market={venue}_{other_market}',
+        'subscription/symbols=' + json.dumps([symbol, symbol.swapcase()]),
+        'subscription/channels=["trade","trade"]',
+    ]:
+        rejected = subprocess.run([*command, '--set', '/md_subscriber/' + override],
+                                  capture_output=True, text=True, timeout=5)
+        assert rejected.returncode == 1 and 'md_subscriber' in rejected.stderr, rejected
+
+
 def client_message(connection):
     opcode, payload = receive(connection)
     assert opcode == 1, (opcode, payload)
@@ -71,31 +107,49 @@ def exchange_messages(connection, venue, market, symbols):
     ], {'pong': 1234}
 
 
-def check_market(root, client, configs, venue, market, tls, certificate):
-    settings = json.loads((configs / market / f'{client.name}.json').read_bytes())
-    symbols = settings['md_subscriber']['subscription']['symbols']
+def reject_subscription(connection, venue, market):
+    request = client_message(connection)
+    if venue == 'coinbase' and market == 'spot':
+        return {'type': 'error', 'message': 'Subscription rejected'}
+    if venue in ('coinbase', 'deribit'):
+        # A valid JSON-RPC response can still omit a requested channel.
+        return {'jsonrpc': '2.0', 'id': 1, 'result': request['params']['channels'][:-1]}
+    if venue == 'crypto_com':
+        return {'id': 1, 'method': 'subscribe', 'code': 1, 'result': None}
+    # Reject the first HTX request while the next one is still scheduled.
+    return {'id': request['id'], 'status': 'error', 'err-msg': 'Subscription rejected'}
+
+
+def check_market(root, client, profile, venue, market, tls, certificate, *, reject=False):
+    config = json.loads(profile.read_bytes())
+    symbols = config['md_subscriber']['subscription']['symbols']
     assert len(symbols) == 2
     # The wire spelling and the filename must agree even when the config uses mixed case.
-    settings['md_subscriber']['subscription']['symbols'] = [symbol.swapcase() for symbol in symbols]
-    prefix = root / market
-    settings['md_sink']['md_logger']['store']['folder_prefix'] = str(prefix)
-    settings['app_control']['exit_after_sec'] = 15
-    config = root / f'{market}.json'
+    config['md_subscriber']['subscription']['symbols'] = [symbol.swapcase() for symbol in symbols]
+    case = f'reject_{market}' if reject else market
+    prefix = root / case
+    config['md_sink']['md_logger']['store']['folder_prefix'] = str(prefix)
+    config['app_control']['exit_after_sec'] = 15
+    config_path = root / f'{market}.json'
     with socket.socket() as listener:
         listener.bind(('127.0.0.1', 0))
         listener.listen(1)
         listener.settimeout(8)
-        settings['md_subscriber']['connection'] = {'endpoint': f'wss://localhost:{listener.getsockname()[1]}/feed'}
-        config.write_text(json.dumps(settings))
+        endpoint = f'wss://localhost:{listener.getsockname()[1]}/feed'
+        config_path.write_text(json.dumps(config))
         env = dict(os.environ, SSL_CERT_FILE=str(certificate))
-        process = subprocess.Popen([client, '--config', config], cwd=root, env=env,
+        command = [client, '--config', config_path, '--set', '/md_subscriber/connection/endpoint=' + endpoint]
+        process = subprocess.Popen(command, cwd=root, env=env,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         try:
             raw, _ = listener.accept()
             with raw, tls.wrap_socket(raw, server_side=True) as connection:
                 connection.settimeout(6)
                 upgrade(connection)
-                messages, reply = exchange_messages(connection, venue, market, symbols)
+                if reject:
+                    messages, reply = [(None, reject_subscription(connection, venue, market))], None
+                else:
+                    messages, reply = exchange_messages(connection, venue, market, symbols)
                 payloads = [json.dumps(document).encode() for _, document in messages]
                 for payload in payloads:
                     if venue == 'htx':
@@ -104,22 +158,27 @@ def check_market(root, client, configs, venue, market, tls, certificate):
                         send(connection, payload)
                 if reply:
                     assert client_message(connection) == reply
-                send(connection, b'processed', opcode=9)
-                assert receive(connection) == (10, b'processed')
-                process.send_signal(signal.SIGINT)
+                if not reject:
+                    send(connection, b'processed', opcode=9)
+                    assert receive(connection) == (10, b'processed')
+                    process.send_signal(signal.SIGINT)
                 output, _ = process.communicate(timeout=5)
-                assert process.returncode == 0, output
+                assert process.returncode == (1 if reject else 0), output
         finally:
             if process.poll() is None:
                 process.kill()
                 process.wait()
-    session, = root.glob(f'{market}-*')
+    session, = root.glob(f'{case}-*')
+    saved = json.loads((session / 'meta/config.json').read_bytes())['md_subscriber']
+    assert saved['market'] == f'{venue}_{market}' and saved['connection']['endpoint'] == endpoint
     index = session / 'meta/index.json'
     entry, = json.loads(index.read_bytes())['files']
     records = list(read_capture_lines(session / entry['path']))
     assert entry['record_count'] == len(records) == len(payloads)
     assert [record[2].encode() for record in records] == payloads
     assert entry['size_bytes'] == sum(len(record[0]) for record in records)
+    if reject:
+        return
 
     splitter = repo / 'apps' / venue / f'{venue}_symbol_splitter.py'
     if venue == 'deribit':
@@ -155,7 +214,10 @@ def main():
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(certificate, key)
         for market in ('spot', 'perp'):
-            check_market(root, args.client, args.configs, args.venue, market, tls, certificate)
+            profile = args.configs / market / f'{args.client.name}.json'
+            check_profile(root, args.client, profile, args.venue, market)
+            check_market(root, args.client, profile, args.venue, market, tls, certificate)
+            check_market(root, args.client, profile, args.venue, market, tls, certificate, reject=True)
 
 
 if __name__ == '__main__':

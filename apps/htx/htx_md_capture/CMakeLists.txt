@@ -4,7 +4,7 @@
 find_package(ZLIB REQUIRED)
 
 nom_app(htx_md_capture IMPORT_STD
-    SOURCES main.cpp
+    SOURCES main.cpp md_subscriber.h md_subscriber_config.h
     DEPS nom::app nom::asio_comm nom::base_headers nom::core nom::md Boost::headers ZLIB::ZLIB)
 
 nom_jcfg_generate(htx_md_capture SOURCE htx_md_capture_jcfg.json BUILD_WITH_APP)

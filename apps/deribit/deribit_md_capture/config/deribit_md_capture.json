@@ -11,6 +11,9 @@
     },
     "md_subscriber": {
         "market": "deribit_spot",
+        "connection": {
+            "endpoint": "wss://www.deribit.com/ws/api/v2"
+        },
         "subscription": {
             "symbols": [
                 "BTC_USDT",

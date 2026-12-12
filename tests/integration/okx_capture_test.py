@@ -25,7 +25,7 @@ from websocket_server import receive, send, upgrade
 
 def run_case(client, root, context, certificate, reader, case, reader_path):
     prefix = root / case / 'okx-spot'
-    config = root / f'{case}.json'
+    config_path = root / f'{case}.json'
     payloads = [b'{"event":"subscribe","arg":{"channel":"trades","instId":"BTC-USDT"}}',
                 b'{"arg":{"instId":"BTC-USDT"},\r\n"data":[{\n"px":"1"}]}',
                 b'{"arg":{"instId":"BTC-USDT-SWAP"},"data":[{"px":"2"}]}', b'{"note":"backslash \\\\ and escaped newline \\n"}', '{"note":"café"}'.encode()]
@@ -39,7 +39,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
         listener.settimeout(8)
         port = listener.getsockname()[1]
         app_log = root / f'{case}_app.log'
-        settings = {
+        config = {
             'md_subscriber': {
                 'connection': {'endpoint': f'wss://localhost:{port}/feed', 'heartbeat_sec': 1},
                 'subscription': {'symbols': ['btc-usdt', 'btc-usdt-swap'], 'channels': ['trades']}},
@@ -48,8 +48,8 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
             'md_sink': {'md_logger': {'store': {'folder_prefix': str(root / 'unused_output'), 'compression': case == 'capture'},
                                       'flush_ms': 60000 if case in ('signal', 'flush_error', 'flush_signal') else 10}}}
         if case in ('capture', 'flush_signal'):
-            settings['log'] = {'file': {'path': f'~/{app_log.name}'}}
-        config.write_text(json.dumps(settings))
+            config['log'] = {'file': {'path': f'~/{app_log.name}'}}
+        config_path.write_text(json.dumps(config))
         def serve():
             try:
                 raw, _ = listener.accept()
@@ -96,7 +96,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
         worker.start()
         environment = dict(os.environ, HOME=str(root), SSL_CERT_FILE=str(certificate), SSL_CERT_DIR=str(root / 'empty'))
         started_us = time.time_ns() // 1000
-        command = [client, '--config', str(config), '--set', '/md_sink/md_logger/store/folder_prefix=' + str(prefix)]
+        command = [client, '--config', str(config_path), '--set', '/md_sink/md_logger/store/folder_prefix=' + str(prefix)]
         process = subprocess.Popen(command, env=environment,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         if case == 'signal':
@@ -136,7 +136,7 @@ def run_case(client, root, context, certificate, reader, case, reader_path):
             saved = json.loads((metadata / 'config.json').read_text())
             assert saved == json.loads(checked.stdout)
             assert saved['md_sink']['md_logger']['store']['folder_prefix'] == str(prefix)
-            assert saved['md_subscriber']['subscription'] == settings['md_subscriber']['subscription']
+            assert saved['md_subscriber']['subscription'] == config['md_subscriber']['subscription']
         index_path = metadata / 'index.json'
         file_index = json.loads(index_path.read_text())
         assert set(file_index) == {'files'}

@@ -19,6 +19,9 @@
         },
         "md_subscriber": {
             "market": "coinbase_perp",
+            "connection": {
+                "endpoint": "wss://streams.drb.coinbase.com/ws/api/v2"
+            },
             "subscription": {
                 "symbols": [
                     "BTC_USDC-PERPETUAL",

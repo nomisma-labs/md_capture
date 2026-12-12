@@ -1,51 +1,110 @@
 // SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
-#include "../../common/deribit_protocol.h"
+#include "md_subscriber.h"
 
-namespace capture
+#include <json_config/config.h>
+
+import std;
+import nom.app;
+import nom.asio_comm;
+import nom.core;
+import nom.md;
+
+using namespace nom::cfg_types;
+
+struct app_config
 {
-    namespace
+    cfg_defaulted<nom::log_config> log;
+    cfg_defaulted<nom::app_control_config> app_control;
+    coinbase::md_subscriber_config md_subscriber;
+    nom::md_sink_config md_sink;
+
+    std::expected<void, std::string> validate() const
     {
-        strings spot_requests(const strings& symbols, const strings& channels)
-        {
-            strings wire_channels{"heartbeat"};
-            for (const auto& channel : channels)
-                wire_channels.emplace_back(channel == "depth"   ? "level2_batch"
-                                           : channel == "trade" ? "matches"
-                                                                : "ticker");
-            const nlohmann::json request = {
-                {"type", "subscribe"}, {"product_ids", symbols}, {"channels", wire_channels}};
-            return {request.dump()};
-        }
+        if (const auto result = log->validate(); !result)
+            return std::unexpected("/log" + result.error());
+        if (const auto result = app_control->validate(); !result)
+            return std::unexpected("/app_control" + result.error());
+        if (const auto result = md_subscriber.validate(); !result)
+            return std::unexpected("/md_subscriber" + result.error());
+        if (const auto result = md_sink.validate(); !result)
+            return std::unexpected("/md_sink" + result.error());
+        return {};
+    }
+};
 
-        std::string spot_reply(std::string_view payload, const strings&)
-        {
-            if (payload.contains("\"error\""))
-            {
-                const auto message = nlohmann::json::parse(payload);
-                if (message.value("type", "") == "error")
-                    throw std::runtime_error(message.dump());
-            }
-            return {};
-        }
+NOM_JCONFIG(app_config, log, app_control, md_subscriber, md_sink)
 
-        constexpr feed_protocol spot{.max_pairs = 100, .requests = spot_requests, .control_reply = spot_reply};
-    } // namespace
+struct md_capture_assembly : nom::assembly<md_capture_assembly,
+                                           nom::config_owner,
+                                           nom::asio_service,
+                                           nom::app_control,
+                                           nom::md_sink,
+                                           coinbase::md_subscriber>
+{
+    using config = ::app_config;
 
-    const std::array<market_feed, 2> markets{{
-        {"coinbase_spot",
-         "wss://ws-feed.exchange.coinbase.com",
-         spot,
-         [](std::string_view symbol) { return symbol.contains('-') && !symbol.ends_with("-PERPETUAL"); }},
-        {"coinbase_perp",
-         "wss://streams.drb.coinbase.com/ws/api/v2",
-         deribit_protocol,
-         [](std::string_view symbol) { return symbol.ends_with("-PERPETUAL"); }},
-    }};
-} // namespace capture
+    struct custom_traits : nom::event_suppressors
+    {
+        using suppressed_requests =
+            nom::type_list<nom::event::app_start, nom::event::app_stop, nom::event::app_health_check>;
+    };
+};
+
+struct coinbase_md_capture : nom::relay<md_capture_assembly>
+{
+    explicit coinbase_md_capture(const app_config& config) : nom::relay<md_capture_assembly>(config)
+    {
+    }
+
+    nom::app_status run()
+    {
+        if (ctx().io.stopped())
+            ctx().io.restart();
+        request(nom::event::app_start{});
+        // Stop handlers close transport and drain the writer; keep nodes alive
+        // until the remaining I/O callbacks have drained.
+        ctx().io.run();
+        return ctx().status();
+    }
+};
 
 int main(int argc, char** argv)
 {
-    return capture::run<capture::config, capture::md_subscriber>(argc, argv, "coinbase_md_capture");
+    try
+    {
+        const auto arguments = nom::jcfg::parse_config_arguments(argc, argv, NOM_CONFIG_KEY_VALUE);
+        if (arguments.help)
+        {
+            std::cout << "Usage: coinbase_md_capture [options]\n"
+                         "Capture Coinbase public market data using an asynchronous MD "
+                         "logger.\n";
+            nom::jcfg::print_config_help(std::cout);
+            return 0;
+        }
+        if (!arguments.remaining_arguments.empty())
+            throw std::invalid_argument("Unknown arguments; use --help");
+        if (arguments.options.check_config)
+        {
+            nom::jcfg::print_config_check(
+                std::cout, nom::jcfg::load_config<app_config>(arguments.options), arguments.options.check_mode);
+            return 0;
+        }
+        const auto load_config = [&]
+        {
+            auto config = nom::jcfg::load_config<app_config>(arguments.options);
+            nom::init_logger(nom::main_logger, *config.value.log);
+            return std::move(config.value);
+        };
+        coinbase_md_capture app(load_config());
+        const auto result = app.run();
+        nom::flush_logger(nom::main_logger);
+        return result == nom::app_status::success ? 0 : 1;
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
 }

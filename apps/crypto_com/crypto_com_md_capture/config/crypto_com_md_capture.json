@@ -11,6 +11,9 @@
     },
     "md_subscriber": {
         "market": "crypto_com_spot",
+        "connection": {
+            "endpoint": "wss://stream.crypto.com/exchange/v1/market"
+        },
         "subscription": {
             "symbols": [
                 "BTC_USDT",

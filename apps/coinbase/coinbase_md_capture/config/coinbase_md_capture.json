@@ -11,6 +11,9 @@
     },
     "md_subscriber": {
         "market": "coinbase_spot",
+        "connection": {
+            "endpoint": "wss://ws-feed.exchange.coinbase.com"
+        },
         "subscription": {
             "symbols": [
                 "BTC-USD",

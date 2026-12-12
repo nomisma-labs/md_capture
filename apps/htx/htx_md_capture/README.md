@@ -9,6 +9,8 @@
 
 The perpetual config selects the linear swap market. The client sends one request per symbol/channel pair, 200 ms apart, with a limit of 100 pairs. It decompresses each gzip message before storing the JSON and echoes incoming `ping` values in `pong` replies. Decoded frames are limited to 16 MiB.
 
+Set `md_subscriber.connection.endpoint` to the full `wss://` URL. The [standalone config][config] supplies the spot URL. The [perpetual profile][jcfg] sets its own URL.
+
 ## Run
 
 Build from the repository root with `cmake --preset release` and `cmake --build --preset release`. From `build/release`, run either generated configuration.
@@ -18,7 +20,7 @@ bin/htx_md_capture --config genconfig/spot/htx_md_capture.json
 bin/htx_md_capture --config genconfig/perp/htx_md_capture.json
 ```
 
-Each example runs for 600 seconds and writes an indexed gzip session under `data/htx-spot-*` or `data/htx-perp-*`. Use `--check-config` to inspect a profile. The [configuration source][jcfg] extends the [standalone spot config][config].
+Each example runs for 600 seconds and writes an indexed gzip session under `data/htx-spot-*` or `data/htx-perp-*`. Use `--check-config` to inspect a profile.
 
 ## Discover and split
 

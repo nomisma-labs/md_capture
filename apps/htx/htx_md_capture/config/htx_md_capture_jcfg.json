@@ -19,6 +19,9 @@
         },
         "md_subscriber": {
             "market": "htx_perp",
+            "connection": {
+                "endpoint": "wss://api.hbdm.com/linear-swap-ws"
+            },
             "subscription": {
                 "symbols": [
                     "BTC-USDT",

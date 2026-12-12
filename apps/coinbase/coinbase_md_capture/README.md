@@ -9,6 +9,8 @@
 
 Spot also subscribes to the per-product heartbeat. The perpetual feed uses Deribit-compatible JSON-RPC. It checks that the exchange acknowledged every requested channel. The subscription limit is 100 configured symbol/channel pairs for spot and 500 for perpetuals.
 
+Set `md_subscriber.connection.endpoint` to the full `wss://` URL. The [standalone config][config] supplies the spot URL. The [perpetual profile][jcfg] sets its own URL.
+
 ## Run
 
 Build from the repository root with `cmake --preset release` and `cmake --build --preset release`. From `build/release`, run either generated configuration.
@@ -18,7 +20,7 @@ bin/coinbase_md_capture --config genconfig/spot/coinbase_md_capture.json
 bin/coinbase_md_capture --config genconfig/perp/coinbase_md_capture.json
 ```
 
-Each example runs for 600 seconds and writes an indexed gzip session under `data/coinbase-spot-*` or `data/coinbase-perp-*`. Use `--check-config` to inspect a profile. The [configuration source][jcfg] extends the [standalone spot config][config].
+Each example runs for 600 seconds and writes an indexed gzip session under `data/coinbase-spot-*` or `data/coinbase-perp-*`. Use `--check-config` to inspect a profile.
 
 ## Discover and split
 
