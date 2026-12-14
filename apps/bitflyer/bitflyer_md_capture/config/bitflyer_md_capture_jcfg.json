@@ -1,0 +1,8 @@
+[
+    {
+        "jcfg": {
+            "name": "spot",
+            "import": "bitflyer_md_capture.json"
+        }
+    }
+]

@@ -1,0 +1,36 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/upbit_md_capture_spot.log"
+        }
+    },
+    "app_control": {
+        "exit_after_sec": 600,
+        "health_check_period_msec": 2000
+    },
+    "md_subscriber": {
+        "market": "upbit_spot",
+        "connection": {
+            "endpoint": "wss://sg-api.upbit.com/websocket/v1"
+        },
+        "subscription": {
+            "symbols": [
+                "SGD-BTC",
+                "SGD-ETH"
+            ],
+            "channels": [
+                "ticker",
+                "trade",
+                "depth"
+            ]
+        }
+    },
+    "md_sink": {
+        "md_logger": {
+            "store": {
+                "folder_prefix": "data/upbit-spot"
+            }
+        }
+    }
+}

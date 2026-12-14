@@ -56,7 +56,7 @@ Operational diagnostics are separate from market-data records.
 
 ### Recorded observations
 
-The current text format is:
+The text logger writes one record per line.
 
 ```text
 <local-receive-timestamp-in-microseconds> <received-JSON-object><LF>
@@ -70,6 +70,9 @@ remain unchanged. This is not a byte-for-byte archive of multiline payloads or n
 The OKX adapter handles plain `pong` separately and records other received payloads, including
 JSON subscription acknowledgements and error responses. Recording these does not mean the app
 has validated subscription success. The logger trusts the adapter's textual input.
+
+MEXC spot and Binance spot SBE use [length-prefixed binary records](binary_capture.md).
+These preserve the complete application payload, including JSON control responses.
 
 Within one logger, record order preserves the source's acceptance order. Independent sources
 and collectors have no universal order; their observations must remain identifiable. A later
@@ -91,10 +94,10 @@ Future package completion must extend these guarantees across all participating 
 | --- | --- |
 | Packaging | Each run owns a session folder with an index of its hourly files in write order |
 | Queueing | One serialized producer; unbounded backlog. Batching thresholds are not capacity limits |
-| Idle pending data | Contended records enter a pending buffer, transferred on a later successful enqueue or `stop()`; the flush period alone does not bound their residence time |
+| Idle pending data in the text logger | Contended records enter a pending buffer, transferred on a later successful enqueue or `stop()`; the flush period alone does not bound their residence time |
 | Storage | The writer flushes each batch and finalizes the active hourly file on rollover or shutdown. Power-loss durability is unverified |
-| Recovery | An inspection reader can return the valid text prefix; no managed recovery, upload or package-publication service exists |
-| Protocol context | Only receive time and payload are recorded. Binary framing, FIX session context, requests, symbols and machine-readable lifecycle evidence need further design |
+| Recovery | The text and binary readers can return the valid record prefix. Managed recovery, upload and package publication remain open |
+| Protocol context | Only receive time and payload are recorded. WebSocket opcodes, FIX session context, requests, symbols and machine-readable lifecycle evidence need further design |
 | Feed health | No complete readiness, automatic reconnect, gap-accounting or market-data freshness contract yet |
 | Validation | Local storage and TLS tests exist; sustained production performance, crash behavior and target network-storage guarantees are unproven |
 

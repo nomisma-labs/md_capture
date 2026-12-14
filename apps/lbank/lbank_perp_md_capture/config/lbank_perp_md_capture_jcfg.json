@@ -1,0 +1,8 @@
+[
+    {
+        "jcfg": {
+            "name": "perp",
+            "import": "lbank_perp_md_capture.json"
+        }
+    }
+]

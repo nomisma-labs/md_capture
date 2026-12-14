@@ -1,0 +1,37 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/xt_md_capture_spot.log"
+        }
+    },
+    "app_control": {
+        "exit_after_sec": 600,
+        "health_check_period_msec": 2000
+    },
+    "md_subscriber": {
+        "market": "xt_spot",
+        "connection": {
+            "endpoint": "wss://stream.xt.com/public",
+            "heartbeat_sec": 20
+        },
+        "subscription": {
+            "symbols": [
+                "btc_usdt",
+                "eth_usdt"
+            ],
+            "channels": [
+                "ticker",
+                "trade",
+                "depth"
+            ]
+        }
+    },
+    "md_sink": {
+        "md_logger": {
+            "store": {
+                "folder_prefix": "data/xt-spot"
+            }
+        }
+    }
+}

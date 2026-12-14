@@ -1,0 +1,37 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/lbank_perp_md_capture.log"
+        }
+    },
+    "app_control": {
+        "exit_after_sec": 600,
+        "health_check_period_msec": 2000
+    },
+    "md_subscriber": {
+        "market": "lbank_perp",
+        "connection": {
+            "endpoint": "wss://openapi.lbank.com/wss/openapi/public",
+            "heartbeat_sec": 15
+        },
+        "subscription": {
+            "symbols": [
+                "BTCUSDT",
+                "ETHUSDT"
+            ],
+            "channels": [
+                "ticker",
+                "trade",
+                "depth"
+            ]
+        }
+    },
+    "md_sink": {
+        "md_logger": {
+            "store": {
+                "folder_prefix": "data/lbank-perp"
+            }
+        }
+    }
+}

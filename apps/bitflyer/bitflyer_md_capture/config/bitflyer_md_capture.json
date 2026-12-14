@@ -1,0 +1,36 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/bitflyer_md_capture_spot.log"
+        }
+    },
+    "app_control": {
+        "exit_after_sec": 600,
+        "health_check_period_msec": 2000
+    },
+    "md_subscriber": {
+        "market": "bitflyer_spot",
+        "connection": {
+            "endpoint": "wss://ws.lightstream.bitflyer.com/json-rpc"
+        },
+        "subscription": {
+            "symbols": [
+                "BTC_JPY",
+                "ETH_JPY"
+            ],
+            "channels": [
+                "ticker",
+                "trade",
+                "depth"
+            ]
+        }
+    },
+    "md_sink": {
+        "md_logger": {
+            "store": {
+                "folder_prefix": "data/bitflyer-spot"
+            }
+        }
+    }
+}

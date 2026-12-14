@@ -1,0 +1,8 @@
+[
+    {
+        "jcfg": {
+            "name": "spot",
+            "import": "binance_spot_sbe_md_capture.json"
+        }
+    }
+]

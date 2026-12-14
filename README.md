@@ -9,13 +9,9 @@ information for historical analysis and replay.
 
 ## Key components
 
-| Component | Purpose |
-| --- | --- |
-| [coinbase_md_capture][coinbase] | Captures Coinbase Exchange spot and Coinbase perpetual market data. |
-| [crypto_com_md_capture][crypto-com] | Captures Crypto.com spot and perpetual swaps. |
-| [deribit_md_capture][deribit] | Captures Deribit spot and perpetual futures. |
-| [htx_md_capture][htx] | Captures HTX spot and linear perpetual swaps. |
-| [okx_md_capture][okx] | Captures OKX spot and perpetual futures market data with configurable subscriptions and output. |
+The [capture applications][apps] cover spot and perpetual feeds across 17 exchanges.
+Each app records timestamped messages and a session index. Most feeds use the text
+format. MEXC spot and Binance spot SBE use [length-prefixed binary records][binary].
 
 See the [documentation index][md-capture] for the reference design,
 operating guides and improvement plans.
@@ -68,11 +64,8 @@ build kit and any MIT exceptions listed in `project_license.json` retain their
 
 [ci]: https://github.com/nomisma-labs/md_capture/actions/workflows/ci.yml
 [ci-badge]: https://github.com/nomisma-labs/md_capture/actions/workflows/ci.yml/badge.svg?branch=master
-[coinbase]: apps/coinbase/coinbase_md_capture/README.md
-[crypto-com]: apps/crypto_com/crypto_com_md_capture/README.md
-[deribit]: apps/deribit/deribit_md_capture/README.md
-[htx]: apps/htx/htx_md_capture/README.md
-[okx]: apps/okx/okx_md_capture/README.md
+[apps]: apps/README.md
+[binary]: docs/md_capture/binary_capture.md
 [md-capture]: docs/md_capture/README.md
 [presets]: docs/kit/build.md#presets
 [development]: docs/md_capture/development.md

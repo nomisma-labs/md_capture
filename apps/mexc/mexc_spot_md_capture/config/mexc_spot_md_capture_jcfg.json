@@ -1,0 +1,8 @@
+[
+    {
+        "jcfg": {
+            "name": "spot",
+            "import": "mexc_spot_md_capture.json"
+        }
+    }
+]

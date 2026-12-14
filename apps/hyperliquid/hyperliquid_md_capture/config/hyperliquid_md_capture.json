@@ -1,0 +1,37 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/hyperliquid_md_capture_spot.log"
+        }
+    },
+    "app_control": {
+        "exit_after_sec": 600,
+        "health_check_period_msec": 2000
+    },
+    "md_subscriber": {
+        "market": "hyperliquid_spot",
+        "connection": {
+            "endpoint": "wss://api.hyperliquid.xyz/ws",
+            "heartbeat_sec": 20
+        },
+        "subscription": {
+            "symbols": [
+                "@142",
+                "@151"
+            ],
+            "channels": [
+                "ticker",
+                "trade",
+                "depth"
+            ]
+        }
+    },
+    "md_sink": {
+        "md_logger": {
+            "store": {
+                "folder_prefix": "data/hyperliquid-spot"
+            }
+        }
+    }
+}

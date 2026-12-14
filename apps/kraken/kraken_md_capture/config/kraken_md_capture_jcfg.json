@@ -1,0 +1,45 @@
+[
+    {
+        "jcfg": {
+            "name": "base",
+            "import": "kraken_md_capture.json",
+            "generate": false
+        }
+    },
+    {
+        "jcfg": {
+            "name": "spot",
+            "extend": "base"
+        }
+    },
+    {
+        "jcfg": {
+            "name": "perp",
+            "extend": "base"
+        },
+        "md_subscriber": {
+            "market": "kraken_perp",
+            "connection": {
+                "endpoint": "wss://uws.kraken.com/v2/public"
+            },
+            "subscription": {
+                "symbols": [
+                    "PF_XBTUSD",
+                    "PF_ETHUSD"
+                ]
+            }
+        },
+        "log": {
+            "file": {
+                "path": "log/kraken_md_capture_perp.log"
+            }
+        },
+        "md_sink": {
+            "md_logger": {
+                "store": {
+                    "folder_prefix": "data/kraken-perp"
+                }
+            }
+        }
+    }
+]

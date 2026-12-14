@@ -1,47 +1,69 @@
 # Capture applications
 
-| Exchange | Spot and perpetuals | Instrument and splitting tools |
-| --- | --- | --- |
-| Coinbase | [coinbase_md_capture][coinbase] | [Instruments][coinbase-instruments] · [Symbol splitter][coinbase-splitter] |
-| Crypto.com | [crypto_com_md_capture][crypto-com] | [Instruments][crypto-com-instruments] · [Symbol splitter][crypto-com-splitter] |
-| Deribit | [deribit_md_capture][deribit] | [Instruments][deribit-instruments] · [Symbol splitter][deribit-splitter] |
-| HTX | [htx_md_capture][htx] | [Instruments][htx-instruments] · [Symbol splitter][htx-splitter] |
-| OKX | [okx_md_capture][okx] | [Instruments][okx-instruments] · [Spot symbol splitter][okx-splitter] |
+Run one profile per process. A single executable can capture both markets when the subscription and connection lifecycle allow it. LBank uses separate protocols for spot and perpetuals. MEXC spot and Binance spot SBE use a binary logger.
+
+| Exchange | Capture app | Profiles | Instrument and splitting tools |
+| --- | --- | --- | --- |
+| Binance | [binance_md_capture](binance/binance_md_capture/README.md) | Spot and USDⓈ-M perpetuals | — |
+| Binance SBE | [binance_spot_sbe_md_capture](binance/binance_spot_sbe_md_capture/README.md) | Spot with API key | — |
+| bitFlyer | [bitflyer_md_capture](bitflyer/bitflyer_md_capture/README.md) | Spot | — |
+| Bitget | [bitget_md_capture](bitget/bitget_md_capture/README.md) | Spot and perpetuals | — |
+| Bybit | [bybit_md_capture](bybit/bybit_md_capture/README.md) | Spot and perpetuals | — |
+| Coinbase | [coinbase_md_capture](coinbase/coinbase_md_capture/README.md) | Spot and perpetuals | [Instruments][coinbase-instruments] · [Symbol splitter][coinbase-splitter] |
+| Crypto.com | [crypto_com_md_capture](crypto_com/crypto_com_md_capture/README.md) | Spot and perpetuals | [Instruments][crypto-com-instruments] · [Symbol splitter][crypto-com-splitter] |
+| Deribit | [deribit_md_capture](deribit/deribit_md_capture/README.md) | Spot and perpetuals | [Instruments][deribit-instruments] · [Symbol splitter][deribit-splitter] |
+| Gate | [gate_md_capture](gate/gate_md_capture/README.md) | Spot and perpetuals | — |
+| HTX | [htx_md_capture](htx/htx_md_capture/README.md) | Spot and perpetuals | [Instruments][htx-instruments] · [Symbol splitter][htx-splitter] |
+| Hyperliquid | [hyperliquid_md_capture](hyperliquid/hyperliquid_md_capture/README.md) | Spot and perpetuals | — |
+| Kraken | [kraken_md_capture](kraken/kraken_md_capture/README.md) | Spot and perpetuals | — |
+| KuCoin | [kucoin_md_capture](kucoin/kucoin_md_capture/README.md) | Spot and perpetuals | — |
+| LBank | [lbank_spot_md_capture](lbank/lbank_spot_md_capture/README.md) | Spot | — |
+| LBank | [lbank_perp_md_capture](lbank/lbank_perp_md_capture/README.md) | Perpetuals | — |
+| MEXC | [mexc_spot_md_capture](mexc/mexc_spot_md_capture/README.md) | Spot Protobuf | — |
+| MEXC | [mexc_perp_md_capture](mexc/mexc_perp_md_capture/README.md) | Perpetuals | — |
+| OKX | [okx_md_capture](okx/okx_md_capture/README.md) | Spot and perpetuals | [Instruments][okx-instruments] · [Spot symbol splitter][okx-splitter] |
+| Upbit | [upbit_md_capture](upbit/upbit_md_capture/README.md) | Spot | — |
+| XT | [xt_md_capture](xt/xt_md_capture/README.md) | Spot and perpetuals | — |
 
 Each app defines its top-level configuration, assembly and relay in `main.cpp`. Its `md_subscriber_config.h` defines and validates the connection and subscription config. Its `md_subscriber.h` implements the exchange’s subscription and heartbeat protocol. The apps use the application lifecycle, Asio service and asynchronous MD sink. Connection and storage failures stop the process. Ctrl-C drains the writer and closes the session index.
 
 ## Configuration and output
 
-The generated `spot` and `perp` profiles specify a WebSocket URL, BTC and ETH instruments, and distinct log and data destinations. To use another access point, edit `md_subscriber.connection.endpoint` in the profile or override it for one run. From the build directory, preview the effective configuration with
+Each generated profile supplies a WebSocket URL, symbols and distinct log and data destinations. To use another access point, edit `md_subscriber.connection.endpoint` in the profile or override it for one run. From the build directory, preview the effective configuration with
 
 ```sh
 bin/coinbase_md_capture --config genconfig/spot/coinbase_md_capture.json \
     --set /md_subscriber/connection/endpoint=wss://feed.example.org/ws --check-config=view
 ```
 
-Coinbase, Crypto.com, Deribit and HTX require an explicit `wss://` endpoint. Their `md_subscriber.market` field identifies the market for subscription rules and session splitting. Coinbase also uses it to choose between the spot and perpetual wire protocols. Select any of `ticker`, `trade` and `depth` in `md_subscriber.subscription.channels`. The guides above list the corresponding wire channels. OKX uses its native channel names.
+The profile directory is `genconfig/spot` or `genconfig/perp`. Run from the build directory to keep relative paths there. For example, to record 60 seconds of Binance perpetuals, run
 
-Run from `build/release` for paths relative to that directory. Each session contains the effective configuration in `meta/config.json`, UTC-hour segments, and `meta/index.json`. Each record contains the receive time in Unix microseconds, a space, the exchange JSON, and a newline. The capture also retains received JSON acknowledgements and application heartbeats. Use `tools/md_capture/read_capture.py` from the repository root to inspect an hourly file.
+```sh
+bin/binance_md_capture --config genconfig/perp/binance_md_capture.json \
+    --set /app_control/exit_after_sec=60
+```
+
+The `md_subscriber.market` field identifies the market. The connection uses the explicit `wss://` endpoint. Choose any of `ticker`, `trade` and `depth` in `md_subscriber.subscription.channels`. The app guides list the corresponding wire channels. OKX uses its native channel names and distinguishes markets by instrument ID.
+
+Each session contains the effective configuration in `meta/config.json`, UTC-hour segments and `meta/index.json`. Use the reader that matches the feed.
+
+- Text captures contain the receive time in Unix microseconds, a space, the exchange JSON and a newline. Upbit delivers JSON in binary WebSocket frames. HTX and XT use compression. These feeds produce text after decoding. Inspect them with [read_capture.py](../tools/md_capture/read_capture.py).
+- MEXC spot and Binance spot SBE store the entire message in [length-prefixed binary records](../docs/md_capture/binary_capture.md), including any JSON control replies. Inspect them with [read_bin_capture.py](../tools/md_capture/read_bin_capture.py).
 
 ## Split a completed session
 
-Pass the session directory to the exchange's symbol splitter. It replaces the original hourly files with per-symbol files, updates the index and preserves raw record bytes, receive order and compression. Records carrying a symbol go to that instrument. Session-wide messages go to every configured symbol. Index entries count the full uncompressed record bytes. Rerunning the splitter resumes an interrupted publication or leaves a completed split intact.
+For exchanges with a splitter listed above, pass the session directory to that tool. It replaces the original hourly files with per-symbol files, updates the index and preserves raw record bytes, receive order and compression. Records carrying a symbol go to that instrument. Session-wide messages go to every configured symbol. Index entries count the full uncompressed record bytes. Rerunning the splitter resumes an interrupted publication or leaves a completed split intact.
 
 See the [capture reference design][capture-design] for the storage and replay contracts.
 
-[coinbase]: coinbase/coinbase_md_capture/README.md
 [coinbase-instruments]: coinbase/coinbase_instruments.py
 [coinbase-splitter]: coinbase/coinbase_symbol_splitter.py
-[crypto-com]: crypto_com/crypto_com_md_capture/README.md
 [crypto-com-instruments]: crypto_com/crypto_com_instruments.py
 [crypto-com-splitter]: crypto_com/crypto_com_symbol_splitter.py
-[deribit]: deribit/deribit_md_capture/README.md
 [deribit-instruments]: deribit/deribit_instruments.py
 [deribit-splitter]: deribit/deribit_symbol_splitter.py
-[htx]: htx/htx_md_capture/README.md
 [htx-instruments]: htx/htx_instruments.py
 [htx-splitter]: htx/htx_symbol_splitter.py
-[okx]: okx/okx_md_capture/README.md
 [okx-instruments]: okx/okx_instruments.py
 [okx-splitter]: okx/okx_symbol_splitter.py
 [capture-design]: ../docs/md_capture/md_capture_reference_design.md

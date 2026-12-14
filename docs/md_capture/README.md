@@ -12,7 +12,8 @@ They describe responsibilities and data contracts independently of module placem
 
 - [Project overview][repo]: purpose, key components, dependencies, build and license.
 - [Development and CI][development]: hosted build checks and the Docker development environment.
-- [MD logger implementation guide][logger]: current API, configuration and failure handling.
+- The [MD logger guide][logger] covers text recording, configuration and failure handling.
+- The [binary capture guide](binary_capture.md) describes the record layout and reader for MEXC spot and Binance spot SBE.
 - The `app` repository documents the lifecycle state machine, events, signals and transitions in its [application control guide][app-control].
 - [Applications][apps]: current capture applications and their operating guides.
 - [Application-layer plan][application-layer-plan]: platform architecture and ownership boundaries.

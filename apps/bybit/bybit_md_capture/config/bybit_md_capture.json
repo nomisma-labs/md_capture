@@ -1,0 +1,37 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/bybit_md_capture_spot.log"
+        }
+    },
+    "app_control": {
+        "exit_after_sec": 600,
+        "health_check_period_msec": 2000
+    },
+    "md_subscriber": {
+        "market": "bybit_spot",
+        "connection": {
+            "endpoint": "wss://stream.bybit.com/v5/public/spot",
+            "heartbeat_sec": 20
+        },
+        "subscription": {
+            "symbols": [
+                "BTCUSDT",
+                "ETHUSDT"
+            ],
+            "channels": [
+                "ticker",
+                "trade",
+                "depth"
+            ]
+        }
+    },
+    "md_sink": {
+        "md_logger": {
+            "store": {
+                "folder_prefix": "data/bybit-spot"
+            }
+        }
+    }
+}

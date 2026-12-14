@@ -71,7 +71,7 @@ namespace
 
         void on_response(const nom::event::market_data& event)
         {
-            nom::ctx(this).received_at = event.received_at;
+            nom::ctx(this).received_at = event.recv_ts;
             nom::relay<Traits>::pass_response(this, event);
         }
     };

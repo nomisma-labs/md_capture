@@ -34,6 +34,8 @@ if(nom_build_tests)
 endif()
 
 if(nom_build_apps)
+    find_package(Threads REQUIRED)
+    add_subdirectory(src/md_capture)
     add_subdirectory(apps)
 endif()
 

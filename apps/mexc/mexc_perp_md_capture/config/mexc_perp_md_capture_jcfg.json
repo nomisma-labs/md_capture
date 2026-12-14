@@ -1,0 +1,8 @@
+[
+    {
+        "jcfg": {
+            "name": "perp",
+            "import": "mexc_perp_md_capture.json"
+        }
+    }
+]

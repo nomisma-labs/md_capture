@@ -1,0 +1,46 @@
+[
+    {
+        "jcfg": {
+            "name": "base",
+            "import": "kucoin_md_capture.json",
+            "generate": false
+        }
+    },
+    {
+        "jcfg": {
+            "name": "spot",
+            "extend": "base"
+        }
+    },
+    {
+        "jcfg": {
+            "name": "perp",
+            "extend": "base"
+        },
+        "md_subscriber": {
+            "market": "kucoin_perp",
+            "connection": {
+                "endpoint": "wss://x-push-futures.kucoin.com",
+                "heartbeat_sec": 15
+            },
+            "subscription": {
+                "symbols": [
+                    "XBTUSDTM",
+                    "ETHUSDTM"
+                ]
+            }
+        },
+        "log": {
+            "file": {
+                "path": "log/kucoin_md_capture_perp.log"
+            }
+        },
+        "md_sink": {
+            "md_logger": {
+                "store": {
+                    "folder_prefix": "data/kucoin-perp"
+                }
+            }
+        }
+    }
+]

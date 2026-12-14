@@ -1,0 +1,36 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/gate_md_capture_spot.log"
+        }
+    },
+    "app_control": {
+        "exit_after_sec": 600,
+        "health_check_period_msec": 2000
+    },
+    "md_subscriber": {
+        "market": "gate_spot",
+        "connection": {
+            "endpoint": "wss://api.gateio.ws/ws/v4/"
+        },
+        "subscription": {
+            "symbols": [
+                "BTC_USDT",
+                "ETH_USDT"
+            ],
+            "channels": [
+                "ticker",
+                "trade",
+                "depth"
+            ]
+        }
+    },
+    "md_sink": {
+        "md_logger": {
+            "store": {
+                "folder_prefix": "data/gate-spot"
+            }
+        }
+    }
+}

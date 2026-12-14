@@ -1,0 +1,39 @@
+[
+    {
+        "jcfg": {
+            "name": "base",
+            "import": "binance_md_capture.json",
+            "generate": false
+        }
+    },
+    {
+        "jcfg": {
+            "name": "spot",
+            "extend": "base"
+        }
+    },
+    {
+        "jcfg": {
+            "name": "perp",
+            "extend": "base"
+        },
+        "md_subscriber": {
+            "market": "binance_perp",
+            "connection": {
+                "endpoint": "wss://fstream.binance.com/public/ws"
+            }
+        },
+        "log": {
+            "file": {
+                "path": "log/binance_md_capture_perp.log"
+            }
+        },
+        "md_sink": {
+            "md_logger": {
+                "store": {
+                    "folder_prefix": "data/binance-perp"
+                }
+            }
+        }
+    }
+]

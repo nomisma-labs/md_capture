@@ -1,0 +1,39 @@
+[
+    {
+        "jcfg": {
+            "name": "base",
+            "import": "gate_md_capture.json",
+            "generate": false
+        }
+    },
+    {
+        "jcfg": {
+            "name": "spot",
+            "extend": "base"
+        }
+    },
+    {
+        "jcfg": {
+            "name": "perp",
+            "extend": "base"
+        },
+        "md_subscriber": {
+            "market": "gate_perp",
+            "connection": {
+                "endpoint": "wss://fx-ws.gateio.ws/v4/ws/usdt"
+            }
+        },
+        "log": {
+            "file": {
+                "path": "log/gate_md_capture_perp.log"
+            }
+        },
+        "md_sink": {
+            "md_logger": {
+                "store": {
+                    "folder_prefix": "data/gate-perp"
+                }
+            }
+        }
+    }
+]
