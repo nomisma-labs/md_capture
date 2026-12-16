@@ -23,12 +23,13 @@ namespace xt
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()), ping_timer_(nom::ctx(this).io.get_executor())
+            : client_(nom::ctx(this).io.get_executor(), endpoint()), ping_timer_(nom::ctx(this).create_timer("xt.ping"))
         {
             auto params = client_.params();
             params.max_message_size = static_cast<unsigned>(*cfg().connection.max_message_size);
             params.permessage_deflate = true;
             client_.update_params(params);
+            ping_timer_.set_callback([this] { on_ping_timer(); });
         }
 
         void on_request(nom::event::app_start event)
@@ -130,18 +131,19 @@ namespace xt
         void start_ping_timer()
         {
             const std::chrono::seconds period{static_cast<std::int64_t>(*cfg().connection.heartbeat_sec)};
-            ping_timer_.arm_after(period,
-                                  [this]
-                                  {
-                                      if (!client_.is_connected())
-                                          return;
-                                      if (!client_.send("ping"))
-                                      {
-                                          fail("Heartbeat send failed");
-                                          return;
-                                      }
-                                      start_ping_timer();
-                                  });
+            ping_timer_.arm_after(period);
+        }
+
+        void on_ping_timer()
+        {
+            if (!client_.is_connected())
+                return;
+            if (!client_.send("ping"))
+            {
+                fail("Heartbeat send failed");
+                return;
+            }
+            start_ping_timer();
         }
 
         void fail(std::string_view reason)

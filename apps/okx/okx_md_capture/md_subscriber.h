@@ -27,8 +27,9 @@ namespace okx
         md_subscriber()
             : request_(make_subscription(cfg().subscription)),
               client_(nom::ctx(this).io.get_executor(), nom::url(*cfg().connection->endpoint)),
-              heartbeat_(nom::ctx(this).io.get_executor())
+              heartbeat_(nom::ctx(this).create_timer("okx.heartbeat"))
         {
+            heartbeat_.set_callback([this] { on_heartbeat(); });
         }
         NOM_GCC16_IGNORE_END
 
@@ -116,22 +117,23 @@ namespace okx
         void arm_heartbeat()
         {
             const std::chrono::seconds period{static_cast<std::int64_t>(*cfg().connection->heartbeat_sec)};
-            heartbeat_.arm_after(period,
-                                 [this]
-                                 {
-                                     if (awaiting_pong_)
-                                     {
-                                         fail("Application pong deadline expired");
-                                         return;
-                                     }
-                                     if (!client_.send("ping"))
-                                     {
-                                         fail("Application ping send failed");
-                                         return;
-                                     }
-                                     awaiting_pong_ = true;
-                                     arm_heartbeat();
-                                 });
+            heartbeat_.arm_after(period);
+        }
+
+        void on_heartbeat()
+        {
+            if (awaiting_pong_)
+            {
+                fail("Application pong deadline expired");
+                return;
+            }
+            if (!client_.send("ping"))
+            {
+                fail("Application ping send failed");
+                return;
+            }
+            awaiting_pong_ = true;
+            arm_heartbeat();
         }
 
         std::string request_;

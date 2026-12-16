@@ -23,11 +23,13 @@ namespace bybit
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()), heartbeat_(nom::ctx(this).io.get_executor())
+            : client_(nom::ctx(this).io.get_executor(), endpoint()),
+              heartbeat_(nom::ctx(this).create_timer("bybit.heartbeat"))
         {
             auto params = client_.params();
             params.max_message_size = static_cast<unsigned>(*cfg().connection.max_message_size);
             client_.update_params(params);
+            heartbeat_.set_callback([this] { on_heartbeat(); });
         }
 
         void on_request(nom::event::app_start event)
@@ -118,18 +120,19 @@ namespace bybit
         void arm_heartbeat()
         {
             const std::chrono::seconds period{static_cast<std::int64_t>(*cfg().connection.heartbeat_sec)};
-            heartbeat_.arm_after(period,
-                                 [this]
-                                 {
-                                     if (!client_.is_connected())
-                                         return;
-                                     if (!client_.send(R"({"op":"ping"})"))
-                                     {
-                                         fail("Application ping send failed");
-                                         return;
-                                     }
-                                     arm_heartbeat();
-                                 });
+            heartbeat_.arm_after(period);
+        }
+
+        void on_heartbeat()
+        {
+            if (!client_.is_connected())
+                return;
+            if (!client_.send(R"({"op":"ping"})"))
+            {
+                fail("Application ping send failed");
+                return;
+            }
+            arm_heartbeat();
         }
 
         void fail(std::string_view reason)

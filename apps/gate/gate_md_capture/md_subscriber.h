@@ -23,12 +23,14 @@ namespace gate
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()), subscribe_timer_(nom::ctx(this).io.get_executor())
+            : client_(nom::ctx(this).io.get_executor(), endpoint()),
+              subscribe_timer_(nom::ctx(this).create_timer("gate.subscribe"))
         {
             auto params = client_.params();
             params.max_message_size = static_cast<unsigned>(*cfg().connection.max_message_size);
             params.active_ping = nom::ws_params::client_ping_probe{};
             client_.update_params(params);
+            subscribe_timer_.set_callback([this] { subscribe(); });
         }
 
         void on_request(nom::event::app_start event)
@@ -143,7 +145,7 @@ namespace gate
             }
             requests_.pop_front();
             if (!requests_.empty())
-                subscribe_timer_.arm_after(std::chrono::milliseconds(200), [this] { subscribe(); });
+                subscribe_timer_.arm_after(std::chrono::milliseconds(200));
         }
 
         void fail(std::string_view reason)

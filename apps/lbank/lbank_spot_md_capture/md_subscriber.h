@@ -23,7 +23,8 @@ namespace lbank_spot
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()), subscribe_timer_(nom::ctx(this).io.get_executor()),
+            : client_(nom::ctx(this).io.get_executor(), endpoint()),
+              subscribe_timer_(nom::ctx(this).create_timer("lbank_spot.subscribe")),
               requests_(make_subscriptions(cfg()))
         {
             auto params = client_.params();
@@ -135,7 +136,10 @@ namespace lbank_spot
                 return;
             }
             if (index + 1 < requests_.size())
-                subscribe_timer_.arm_after(std::chrono::milliseconds(200), [this, index] { subscribe(index + 1); });
+            {
+                subscribe_timer_.set_callback([this, index] { subscribe(index + 1); });
+                subscribe_timer_.arm_after(std::chrono::milliseconds(200));
+            }
         }
 
         void fail(std::string_view reason)

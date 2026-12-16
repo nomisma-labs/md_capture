@@ -23,12 +23,14 @@ namespace mexc_perp
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()), ping_timer_(nom::ctx(this).io.get_executor()),
-              subscribe_timer_(nom::ctx(this).io.get_executor()), requests_(make_subscriptions(cfg()))
+            : client_(nom::ctx(this).io.get_executor(), endpoint()),
+              ping_timer_(nom::ctx(this).create_timer("mexc_perp.ping")),
+              subscribe_timer_(nom::ctx(this).create_timer("mexc_perp.subscribe")), requests_(make_subscriptions(cfg()))
         {
             auto params = client_.params();
             params.max_message_size = static_cast<unsigned>(*cfg().connection.max_message_size);
             client_.update_params(params);
+            ping_timer_.set_callback([this] { on_ping_timer(); });
         }
 
         void on_request(nom::event::app_start event)
@@ -131,24 +133,28 @@ namespace mexc_perp
                 return;
             }
             if (index + 1 < requests_.size())
-                subscribe_timer_.arm_after(std::chrono::milliseconds(200), [this, index] { subscribe(index + 1); });
+            {
+                subscribe_timer_.set_callback([this, index] { subscribe(index + 1); });
+                subscribe_timer_.arm_after(std::chrono::milliseconds(200));
+            }
         }
 
         void start_ping_timer()
         {
             const std::chrono::seconds period{static_cast<std::int64_t>(*cfg().connection.heartbeat_sec)};
-            ping_timer_.arm_after(period,
-                                  [this]
-                                  {
-                                      if (!client_.is_connected())
-                                          return;
-                                      if (!client_.send(R"({"method":"ping"})"))
-                                      {
-                                          fail("Heartbeat send failed");
-                                          return;
-                                      }
-                                      start_ping_timer();
-                                  });
+            ping_timer_.arm_after(period);
+        }
+
+        void on_ping_timer()
+        {
+            if (!client_.is_connected())
+                return;
+            if (!client_.send(R"({"method":"ping"})"))
+            {
+                fail("Heartbeat send failed");
+                return;
+            }
+            start_ping_timer();
         }
 
         void fail(std::string_view reason)

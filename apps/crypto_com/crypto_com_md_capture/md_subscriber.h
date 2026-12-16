@@ -23,8 +23,10 @@ namespace crypto_com
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()), subscribe_timer_(nom::ctx(this).io.get_executor())
+            : client_(nom::ctx(this).io.get_executor(), endpoint()),
+              subscribe_timer_(nom::ctx(this).create_timer("crypto_com.subscribe"))
         {
+            subscribe_timer_.set_callback([this] { subscribe(); });
         }
 
         void on_request(nom::event::app_start event)
@@ -51,7 +53,7 @@ namespace crypto_com
             if (!connection.is_connected())
                 return;
             // Crypto.com asks clients to wait one second before subscribing.
-            subscribe_timer_.arm_after(std::chrono::seconds(1), [this] { subscribe(); });
+            subscribe_timer_.arm_after(std::chrono::seconds(1));
         }
 
         void operator()(nom::web_socket& connection, const nom::event::ws_data& event)

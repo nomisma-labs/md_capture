@@ -23,11 +23,13 @@ namespace mexc_spot
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()), ping_timer_(nom::ctx(this).io.get_executor())
+            : client_(nom::ctx(this).io.get_executor(), endpoint()),
+              ping_timer_(nom::ctx(this).create_timer("mexc_spot.ping"))
         {
             auto params = client_.params();
             params.max_message_size = static_cast<unsigned>(*cfg().connection.max_message_size);
             client_.update_params(params);
+            ping_timer_.set_callback([this] { on_ping_timer(); });
         }
 
         void on_request(nom::event::app_start event)
@@ -109,16 +111,17 @@ namespace mexc_spot
 
         void schedule_ping()
         {
-            ping_timer_.arm_after(std::chrono::seconds(*cfg().connection.heartbeat_sec),
-                                  [this]
-                                  {
-                                      if (!client_.is_connected())
-                                          return;
-                                      if (!client_.send(R"({"method":"PING"})"))
-                                          fail("Ping send failed");
-                                      else
-                                          schedule_ping();
-                                  });
+            ping_timer_.arm_after(std::chrono::seconds(*cfg().connection.heartbeat_sec));
+        }
+
+        void on_ping_timer()
+        {
+            if (!client_.is_connected())
+                return;
+            if (!client_.send(R"({"method":"PING"})"))
+                fail("Ping send failed");
+            else
+                schedule_ping();
         }
 
         void fail(std::string_view reason)
