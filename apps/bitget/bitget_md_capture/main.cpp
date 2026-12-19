@@ -87,8 +87,7 @@ int main(int argc, char** argv)
             throw std::invalid_argument("Unknown arguments; use --help");
         if (arguments.options.check_config)
         {
-            nom::jcfg::print_config_check(
-                std::cout, nom::jcfg::load_config<app_config>(arguments.options), arguments.options.check_mode);
+            nom::jcfg::print_config_check<app_config>(std::cout, arguments.options);
             return 0;
         }
         const auto load_config = [&]
