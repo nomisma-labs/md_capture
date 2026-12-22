@@ -273,7 +273,7 @@ def main():
             else:
                 output = checked.stdout
                 if mode == 'full':
-                    assert 'Config lookup:' in output and f'Config OK (command line): {config}' in output, checked
+                    assert 'Config lookup:' in output and f'Config OK (command_line): {config}' in output, checked
                     output = output.split('Configuration:\n', 1)[1]
                 normalized = json.loads(output)
                 assert normalized['md_subscriber']['subscription'] == {
