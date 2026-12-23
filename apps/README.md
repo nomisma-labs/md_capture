@@ -21,7 +21,7 @@ Run one profile per process. A single executable can capture both markets when t
 | LBank | [lbank_perp_md_capture](lbank/lbank_perp_md_capture/README.md) | Perpetuals | — |
 | MEXC | [mexc_spot_md_capture](mexc/mexc_spot_md_capture/README.md) | Spot Protobuf | — |
 | MEXC | [mexc_perp_md_capture](mexc/mexc_perp_md_capture/README.md) | Perpetuals | — |
-| OKX | [okx_md_capture](okx/okx_md_capture/README.md) | Spot and perpetuals | [Instruments][okx-instruments] · [Spot symbol splitter][okx-splitter] |
+| OKX | [okx_md_capture](okx/okx_md_capture/README.md) | Spot and perpetuals | [Instruments][okx-instruments] · [Symbol splitter][okx-splitter] |
 | Upbit | [upbit_md_capture](upbit/upbit_md_capture/README.md) | Spot | — |
 | XT | [xt_md_capture](xt/xt_md_capture/README.md) | Spot and perpetuals | — |
 
@@ -49,6 +49,30 @@ Each session contains the effective configuration in `meta/config.json`, UTC-hou
 
 - Text captures contain the receive time in Unix microseconds, a space, the exchange JSON and a newline. Upbit delivers JSON in binary WebSocket frames. HTX and XT use compression. These feeds produce text after decoding. Inspect them with [read_capture.py](../tools/md_capture/read_capture.py).
 - MEXC spot and Binance spot SBE store the entire message in [length-prefixed binary records](../docs/md_capture/binary_capture.md), including any JSON control replies. Inspect them with [read_bin_capture.py](../tools/md_capture/read_bin_capture.py).
+
+## Collect several markets together
+
+Pass the generated configuration root and the executable directory to
+[collect_md.py](../tools/md_capture/collect_md.py). Both paths are required
+and can be relative to your working directory. For example, from a build directory, run
+
+```sh
+python3 ../../tools/md_capture/collect_md.py --genconfig genconfig --bin bin \
+    --sources okx_spot okx_perp deribit_spot --duration 10m
+```
+
+For `okx_perp`, this runs `bin/okx_md_capture` with
+`--config genconfig/perp/okx_md_capture.json`. Relative log and data paths
+still resolve from the working directory.
+
+The launcher checks every selected profile before starting any capture. Append
+`--check-config` to stop after these checks. The duration defaults to `1h` and
+accepts whole minutes or hours. It overrides `/app_control/exit_after_sec` for
+this run. The config files stay unchanged.
+
+The apps run concurrently. Once they finish, the launcher splits each successful
+session in place using the exchange's splitter. Use `--split no` to keep the
+original files or to record markets without a splitter.
 
 ## Split a completed session
 

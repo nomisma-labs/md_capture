@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 # SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
-"""Split a completed OKX capture session into indexed per-symbol files."""
+"""Split a completed OKX spot or perpetual capture session into indexed per-symbol files."""
 
 import re
 from pathlib import Path
@@ -21,8 +21,8 @@ def configured_symbols(config):
         raise ValueError('expected a nonempty subscription.symbols array')
     normalized = {}
     for symbol in symbols:
-        if not isinstance(symbol, str) or not re.fullmatch(r'[A-Za-z0-9]+-[A-Za-z0-9]+', symbol):
-            raise ValueError(f'invalid OKX Spot symbol: {symbol!r}')
+        if not isinstance(symbol, str) or not re.fullmatch(r'[A-Za-z0-9]+-[A-Za-z0-9]+(?i:-swap)?', symbol):
+            raise ValueError(f'invalid OKX symbol: {symbol!r}')
         symbol = symbol.upper()
         if symbol in normalized:
             raise ValueError(f'duplicate configured symbol: {symbol}')

@@ -4,6 +4,10 @@
 if(nom_build_tests AND nom_build_apps)
     find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
     find_program(openssl_executable openssl REQUIRED)
+    add_test(NAME ${PROJECT_NAME}_collect_md
+        COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/collect_md_test.py)
+    set_tests_properties(${PROJECT_NAME}_collect_md PROPERTIES LABELS integration TIMEOUT 30)
+
     add_test(NAME ${PROJECT_NAME}_okx_capture
         COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/okx_capture_test.py
             --client $<TARGET_FILE:okx_md_capture> --openssl ${openssl_executable}

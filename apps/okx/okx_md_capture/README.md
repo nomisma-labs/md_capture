@@ -100,7 +100,7 @@ files to the reader, for example:
 python3 tools/md_capture/read_capture.py data/okx-spot-20261202-172235-123/*.dat.gz
 ```
 
-To replace a completed spot session's hourly files with per-symbol files, follow the
+To replace a completed spot or perpetual session's hourly files with per-symbol files, follow the
 [symbol splitter instructions][split-session].
 
 See the [MD logger guide][md-logger-guide] for batching and shutdown.
