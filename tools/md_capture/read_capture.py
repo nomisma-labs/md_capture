@@ -20,8 +20,15 @@ def reject_non_json_constant(value):
     raise ValueError(f'non-JSON constant: {value}')
 
 
-def read_capture_lines(path, recover=False):
-    """Yield each original line, receive timestamp, payload text and parsed JSON object."""
+def parse_document(text):
+    document = json.loads(text, parse_int=str, parse_float=str, parse_constant=reject_non_json_constant)
+    if not isinstance(document, dict):
+        raise ValueError('record payload must be a JSON object')
+    return document
+
+
+def read_capture_lines(path, recover=False, *, parse_payload=parse_document):
+    """Yield the original line, receive time in microseconds, payload text and parser result."""
     open_capture = gzip.open if Path(path).suffix == '.gz' else open
     with open_capture(path, 'rb') as stream:
         while True:
@@ -43,10 +50,7 @@ def read_capture_lines(path, recover=False):
                 text = payload.decode('utf-8')
                 if '\r' in text or '\n' in text:
                     raise ValueError('JSON object must occupy one physical line')
-                document = json.loads(text, parse_int=str, parse_float=str, parse_constant=reject_non_json_constant)
-                if not isinstance(document, dict):
-                    raise ValueError('record payload must be a JSON object')
-                yield line, received_us, text, document
+                yield line, received_us, text, parse_payload(text)
             except (ValueError, EOFError, gzip.BadGzipFile, zlib.error) as error:
                 if not recover:
                     raise ValueError(f'{path}: byte {offset}: {error}') from error

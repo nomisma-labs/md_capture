@@ -7,6 +7,9 @@ if(nom_build_tests AND nom_build_apps)
     add_test(NAME ${PROJECT_NAME}_collect_md
         COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/collect_md_test.py)
     set_tests_properties(${PROJECT_NAME}_collect_md PROPERTIES LABELS integration TIMEOUT 30)
+    add_test(NAME ${PROJECT_NAME}_md_stats
+        COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/md_stats_test.py)
+    set_tests_properties(${PROJECT_NAME}_md_stats PROPERTIES LABELS integration TIMEOUT 30)
 
     add_test(NAME ${PROJECT_NAME}_okx_capture
         COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/okx_capture_test.py

@@ -78,6 +78,20 @@ original files or to record markets without a splitter.
 
 For exchanges with a splitter listed above, pass the session directory to that tool. It replaces the original hourly files with per-symbol files, updates the index and preserves raw record bytes, receive order and compression. Records carrying a symbol go to that instrument. Session-wide messages go to every configured symbol. Index entries count the full uncompressed record bytes. Rerunning the splitter resumes an interrupted publication or leaves a completed split intact.
 
+## Calculate file statistics
+
+Run [md_stats.py](../tools/md_capture/md_stats.py) on one or more completed text sessions before or after splitting. From `build/release` run
+
+```sh
+../../tools/md_capture/md_stats.py data/okx-spot-* data/deribit-perp-*
+```
+
+Each run replaces only `stats` in each successfully processed file entry in `meta/index.json`. Splitting creates new entries with fresh record counts and byte sizes. Rerun the tool to calculate their statistics.
+
+Latency is receive time minus the latest exchange timestamp in each message. The negative fraction uses all timed messages. The mean and population standard deviation use nonnegative samples in microseconds. Control messages and known untimed updates have separate skip counts. Rates use all indexed records and uncompressed bytes over the interval between the first and last receive times. Undefined values appear as `null`.
+
+Binary sessions are skipped. A file error leaves that entry unchanged. Processing continues and the command returns a nonzero status.
+
 See the [capture reference design][capture-design] for the storage and replay contracts.
 
 [coinbase-instruments]: coinbase/coinbase_instruments.py
