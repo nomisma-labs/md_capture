@@ -23,7 +23,7 @@ namespace mexc_perp
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()),
+            : client_(nom::ctx(this).get_io().get_executor(), endpoint()),
               ping_timer_(nom::ctx(this).create_timer("mexc_perp.ping")),
               subscribe_timer_(nom::ctx(this).create_timer("mexc_perp.subscribe")), requests_(make_subscriptions(cfg()))
         {

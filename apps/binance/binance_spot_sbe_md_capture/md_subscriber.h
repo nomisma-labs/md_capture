@@ -22,7 +22,7 @@ namespace binance_spot_sbe
         using relay = nom::relay<Traits>;
 
     public:
-        md_subscriber() : client_(nom::ctx(this).io.get_executor(), endpoint())
+        md_subscriber() : client_(nom::ctx(this).get_io().get_executor(), endpoint())
         {
             const auto* key = std::getenv("BINANCE_SBE_API_KEY");
             if (!key || !*key)

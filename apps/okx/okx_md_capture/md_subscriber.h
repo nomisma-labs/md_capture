@@ -26,7 +26,7 @@ namespace okx
         NOM_GCC16_IGNORE_BEGIN("-Wmaybe-uninitialized")
         md_subscriber()
             : request_(make_subscription(cfg().subscription)),
-              client_(nom::ctx(this).io.get_executor(), nom::url(*cfg().connection->endpoint)),
+              client_(nom::ctx(this).get_io().get_executor(), nom::url(*cfg().connection->endpoint)),
               heartbeat_(nom::ctx(this).create_timer("okx.heartbeat"))
         {
             heartbeat_.set_callback([this] { on_heartbeat(); });

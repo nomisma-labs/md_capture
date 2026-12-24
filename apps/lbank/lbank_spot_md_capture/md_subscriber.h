@@ -23,7 +23,7 @@ namespace lbank_spot
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()),
+            : client_(nom::ctx(this).get_io().get_executor(), endpoint()),
               subscribe_timer_(nom::ctx(this).create_timer("lbank_spot.subscribe")),
               requests_(make_subscriptions(cfg()))
         {

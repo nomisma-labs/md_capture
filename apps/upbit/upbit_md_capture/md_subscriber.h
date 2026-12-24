@@ -22,7 +22,7 @@ namespace upbit
         using relay = nom::relay<Traits>;
 
     public:
-        md_subscriber() : client_(nom::ctx(this).io.get_executor(), endpoint())
+        md_subscriber() : client_(nom::ctx(this).get_io().get_executor(), endpoint())
         {
             auto params = client_.params();
             params.max_message_size = static_cast<unsigned>(*cfg().connection.max_message_size);

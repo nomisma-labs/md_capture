@@ -22,7 +22,8 @@ namespace deribit
         using relay = nom::relay<Traits>;
 
     public:
-        md_subscriber() : client_(nom::ctx(this).io.get_executor(), endpoint()), topics_(subscription_topics(cfg()))
+        md_subscriber()
+            : client_(nom::ctx(this).get_io().get_executor(), endpoint()), topics_(subscription_topics(cfg()))
         {
             auto params = client_.params();
             params.active_ping = nom::ws_params::client_ping_probe{};

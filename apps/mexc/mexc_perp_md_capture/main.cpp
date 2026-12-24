@@ -60,12 +60,12 @@ struct mexc_perp_md_capture : nom::relay<md_capture_assembly>
 
     nom::app_status run()
     {
-        if (ctx().io.stopped())
-            ctx().io.restart();
+        if (ctx().get_io().stopped())
+            ctx().get_io().restart();
         request(nom::event::app_start{});
         // Stop handlers close transport and drain the writer; keep nodes alive
         // until the remaining I/O callbacks have drained.
-        ctx().io.run();
+        ctx().get_io().run();
         return ctx().status();
     }
 };

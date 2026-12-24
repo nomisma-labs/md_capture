@@ -129,12 +129,12 @@ TEST_CASE("Application events reach nodes after the capture sink and subscriber"
     // Cancel before running the I/O context: no live exchange is needed.
     app.request(nom::event::app_stop{});
     app.request(nom::event::app_stop{});
-    app.ctx().io.run_for(500ms);
+    app.ctx().get_io().run_for(500ms);
     CHECK(app.ctx().starts == 1);
     CHECK(app.ctx().checks == 1);
     CHECK(app.ctx().stops == 1);
     CHECK(app.ctx().status() == nom::app_status::success);
-    CHECK(app.ctx().io.stopped());
+    CHECK(app.ctx().get_io().stopped());
 }
 
 TEST_CASE("A failed sink forwards health checks without generating repeated stops")
@@ -166,10 +166,11 @@ TEST_CASE("Capture restarts preserve WebSocket receive timestamps in separate se
     {
         nom::relay<test_assembly> app(config);
         okx::md_subscriber<test_assembly>& subscriber = static_cast<test_assembly::body&>(app.ctx());
-        nom::web_socket connection(app.ctx().io.get_executor(), nom::url(*config.md_subscriber.connection->endpoint));
+        nom::web_socket connection(app.ctx().get_io().get_executor(),
+                                   nom::url(*config.md_subscriber.connection->endpoint));
         for (unsigned run = 1; run <= 2; ++run)
         {
-            app.ctx().io.restart();
+            app.ctx().get_io().restart();
             app.request(nom::event::app_start{});
             app.request(nom::event::app_start{});
             const auto payload = std::format("{{\"run\":{}}}", run);
@@ -180,12 +181,12 @@ TEST_CASE("Capture restarts preserve WebSocket receive timestamps in separate se
             // Cancel connection work before running the context: no server is required.
             app.request(nom::event::app_stop{});
             app.request(nom::event::app_stop{});
-            app.ctx().io.run_for(500ms);
+            app.ctx().get_io().run_for(500ms);
             REQUIRE(app.ctx().status() == nom::app_status::success);
             CHECK(app.ctx().starts == run);
             CHECK(app.ctx().stops == run);
             CHECK(app.ctx().checks == run);
-            CHECK(app.ctx().io.stopped());
+            CHECK(app.ctx().get_io().stopped());
         }
     }
     std::set<std::string> contents;

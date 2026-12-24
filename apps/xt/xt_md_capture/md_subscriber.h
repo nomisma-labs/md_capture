@@ -23,7 +23,8 @@ namespace xt
 
     public:
         md_subscriber()
-            : client_(nom::ctx(this).io.get_executor(), endpoint()), ping_timer_(nom::ctx(this).create_timer("xt.ping"))
+            : client_(nom::ctx(this).get_io().get_executor(), endpoint()),
+              ping_timer_(nom::ctx(this).create_timer("xt.ping"))
         {
             auto params = client_.params();
             params.max_message_size = static_cast<unsigned>(*cfg().connection.max_message_size);
