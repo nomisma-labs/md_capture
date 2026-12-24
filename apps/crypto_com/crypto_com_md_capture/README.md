@@ -4,8 +4,10 @@
 
 | Market | Example symbols | WebSocket endpoint | Ticker, trade and depth channels |
 | --- | --- | --- | --- |
-| `crypto_com_spot` | `BTC_USDT`, `ETH_USDT` | `wss://stream.crypto.com/exchange/v1/market` | `ticker`, `trade`, `book` depth 10 |
-| `crypto_com_perp` | `BTCUSD-PERP`, `ETHUSD-PERP` | `wss://stream.crypto.com/exchange/v1/market` | `ticker`, `trade`, `book` depth 10 |
+| `crypto_com_spot` | `BTC_USDT`, `ETH_USDT` | `wss://stream.crypto.com/exchange/v1/market` | `ticker`, `trade`, `depth` |
+| `crypto_com_perp` | `BTCUSD-PERP`, `ETHUSD-PERP` | `wss://stream.crypto.com/exchange/v1/market` | `ticker`, `trade`, `depth` |
+
+The `depth` channel requests `book.<instrument>.50` with `SNAPSHOT_AND_UPDATE` at 10 ms. The capture preserves both `book` snapshots and `book.update` deltas. Each delta's `pu` refers to the preceding book sequence `u` for the same instrument.
 
 The client waits one second after connecting, then subscribes to up to 100 symbol/channel pairs in one request. It echoes each `public/heartbeat` ID in `public/respond-heartbeat`.
 
@@ -31,7 +33,7 @@ python3 apps/crypto_com/crypto_com_instruments.py spot
 python3 apps/crypto_com/crypto_com_symbol_splitter.py "$session"
 ```
 
-The instrument tool selects `CCY_PAIR` or `PERPETUAL_SWAP` from `public/get-instruments` and retains the full instrument records under `result.data`. Updates carry `result.instrument_name`. The splitter can also route a subscription topic such as `book.BTC_USDT.10`, including channel-specific acknowledgements. The [capture applications guide][apps] describes session-wide records, file replacement, and replay.
+The instrument tool selects `CCY_PAIR` or `PERPETUAL_SWAP` from `public/get-instruments` and retains the full instrument records under `result.data`. Updates carry `result.instrument_name`. The splitter can also route a subscription topic such as `book.BTC_USDT.50`, including channel-specific acknowledgements. The [capture applications guide][apps] describes session-wide records, file replacement, and replay.
 
 [Crypto.com market WebSocket API][crypto-com-ws] and [public instrument catalog][public-instrument-catalog].
 

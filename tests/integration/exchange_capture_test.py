@@ -86,13 +86,21 @@ def exchange_messages(connection, venue, market, symbols):
             (second, {'method': 'subscription', 'params': {'channel': f'trades.{second}.100ms', 'data': [{}]}}),
         ], None
     if venue == 'crypto_com':
-        topics = [f'{feed}.{symbol}' + ('.10' if feed == 'book' else '')
+        topics = [f'{feed}.{symbol}' + ('.50' if feed == 'book' else '')
                   for symbol in symbols for feed in ('ticker', 'trade', 'book')]
         assert request['id'] == 1 and request['method'] == 'subscribe' and request['nonce'] > 0
-        assert request['params'] == {'channels': topics}
+        assert request['params'] == {'channels': topics, 'book_subscription_type': 'SNAPSHOT_AND_UPDATE',
+                                     'book_update_frequency': 10}
+        book = {'instrument_name': first, 'subscription': f'book.{first}.50', 'depth': 50}
+        snapshot = {'asks': [['102', '1', '1']], 'bids': [['100', '2', '1']], 'u': 41}
+        delta = {'update': {'asks': [], 'bids': [['100', '0', '0'], ['99', '3', '1']]}, 'pu': 41, 'u': 47}
         return [
-            (first, {'id': 1, 'method': 'subscribe', 'code': 0, 'channel': f'book.{first}.10'}),
+            (first, {'id': 1, 'method': 'subscribe', 'code': 0, 'channel': book['subscription']}),
             (None, {'id': 1, 'method': 'subscribe', 'code': 0, 'result': None}),
+            (first, {'id': -1, 'method': 'subscribe', 'code': 0,
+                     'result': {**book, 'channel': 'book', 'data': [snapshot]}}),
+            (first, {'id': -1, 'method': 'subscribe', 'code': 0,
+                     'result': {**book, 'channel': 'book.update', 'data': [delta]}}),
             (second, {'method': 'subscribe', 'code': 0, 'result': {'instrument_name': second,
                        'subscription': f'trade.{second}', 'channel': 'trade', 'data': [{'p': '1.2000'}]}}),
             (None, {'id': 1234, 'method': 'public/heartbeat'}),

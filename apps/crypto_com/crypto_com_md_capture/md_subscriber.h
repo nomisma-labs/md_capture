@@ -114,13 +114,21 @@ namespace crypto_com
             if (!client_.is_connected())
                 return;
             const auto& config = cfg();
+            const auto& channels = *config.subscription.channels;
             std::vector<std::string> topics;
             for (const auto& symbol : config.wire_symbols())
-                for (const auto& channel : *config.subscription.channels)
-                    topics.push_back(channel == "depth" ? "book." + symbol + ".10" : channel + '.' + symbol);
+                for (const auto& channel : channels)
+                    topics.push_back(channel == "depth" ? "book." + symbol + ".50" : channel + '.' + symbol);
+
+            nlohmann::json params = {{"channels", topics}};
+            if (std::ranges::contains(channels, "depth"))
+            {
+                params["book_subscription_type"] = "SNAPSHOT_AND_UPDATE";
+                params["book_update_frequency"] = 10;
+            }
             const nlohmann::json request = {{"id", 1},
                                             {"method", "subscribe"},
-                                            {"params", {{"channels", topics}}},
+                                            {"params", std::move(params)},
                                             {"nonce", nom::clock::unix_milliseconds()}};
             if (!client_.send(request.dump()))
                 fail("Subscription send failed");
